@@ -7,7 +7,9 @@
 
 NAME is a banner name (tabs), a catalog number (2 or #2), or a unique substring
 of a banner name or catalog title. With no part flag all four parts are printed.
-Line numbers refer to assets/showcase.html (1-based).
+Line numbers refer to assets/showcase.html (1-based). The showcase carries the core verbatim
+between /* CORE START and /* CORE END */ (the same copy as assets/starter.html), and uses the
+starter's colour tokens, so a printed component drops into a copy of the starter as is.
 """
 import argparse
 import re
@@ -26,10 +28,11 @@ CLOSE = re.compile(r'^\s*<!-- /component: (.+?) -->$')
 ROW = re.compile(r'^\|\s*(\d+)\s*\|\s*(.+?)\s*\|\s*`([^`]+)`\s*\|')
 DECL = re.compile(r'^(?:function|const|let)\s+([A-Za-z_$][\w$]*)')
 SEG = 'segmented with stretchy indicator'
-ENGINE = 'one spring to rule them all'
+STARTER_REL = 'assets/starter.html'
+STARTER = SKILL / STARTER_REL
 CORE = ['Spring', 'edgePair', 'makeSegmented', 'makeAccordion', 'onResync', 'flipReorder',
         'throwTo', 'volumeScale', 'alongVelocity', 'edgeBulge', 'rightEdgePath', 'topEdgePath',
-        'replayClass', 'setBounce']
+        'replayClass', 'setDampingScale', 'setBounce']
 
 
 def norm(s):
@@ -116,8 +119,6 @@ def js_sections(show, lo, hi):
     return out
 
 
-TOKEN_MAP = {'violet': 'accent', 'pink': 'accent-2', 'teal': 'ok', 'stage-v': 'stage'}
-TOKEN_SHARED = {'bg', 'surface', 'ink', 'muted', 'line'}
 LIGHT_ROOT = re.compile(r':root\s*\{([^}]*)\}')
 DARK_ROOT = re.compile(r':root\[data-theme="dark"\]\s*\{([^}]*)\}')
 VAR_DEF = re.compile(r'(--[\w-]+)\s*:\s*([^;}]+)')
@@ -131,24 +132,15 @@ FUNC_PARAMS = re.compile(r'\bfunction\b\s*[\w$]*\s*\(([^()]*)\)')
 LEAD_ID = re.compile(r'\s*\.{0,3}([A-Za-z_$][\w$]*)')
 
 
-def token_line(light, dark, text):
-    """One line mapping the colour tokens used in `text` to starter names, or None."""
-    seen = []
-    for n in VAR_USE.findall(text):
-        if n not in seen:
-            seen.append(n)
+def token_line(light, dark, starter, text):
+    """One line naming colour tokens used in `text` that the starter does not define, or None."""
     out = []
-    for n in seen:
-        if n in TOKEN_SHARED:
+    for n in dict.fromkeys(VAR_USE.findall(text)):
+        if '--' + n in starter or '--' + n not in light:
             continue
-        if n in TOKEN_MAP:
-            out.append('--%s = starter --%s' % (n, TOKEN_MAP[n]))
-        elif '--' + n in light:
-            vals = ['light %s' % light['--' + n]]
-            if '--' + n in dark:
-                vals.append('dark %s' % dark['--' + n])
-            out.append('--%s is showcase-only (%s)' % (n, ', '.join(vals)))
-    return 'tokens: ' + ', '.join(out) if out else None
+        vals = ['light %s' % light['--' + n]] + (['dark %s' % dark['--' + n]] if '--' + n in dark else [])
+        out.append('--%s (%s)' % (n, ', '.join(vals)))
+    return 'tokens missing from the starter, add them to its :root: ' + ', '.join(out) if out else None
 
 
 def strip_code(text):
@@ -246,6 +238,9 @@ def main():
     dm = DARK_ROOT.search('\n'.join(show))
     light = {k: v.strip() for k, v in VAR_DEF.findall(lm.group(1))} if lm else {}
     dark = {k: v.strip() for k, v in VAR_DEF.findall(dm.group(1))} if dm else {}
+    sm = LIGHT_ROOT.search(STARTER.read_text(encoding='utf-8')) if STARTER.is_file() else None
+    starter = {k for k, _ in VAR_DEF.findall(sm.group(1))} if sm else set()
+    core_lines = [i for i, ln in enumerate(show) if ln.startswith('/* CORE START') or ln.rstrip() == '/* CORE END */']
 
     if args.list:
         for n in sorted(cat):
@@ -307,7 +302,7 @@ def main():
                 used += '\n' + '\n'.join(show[o + 1:c])
             if sec:
                 used += '\n' + '\n'.join(show[sec[0]:sec[1]])
-            line = token_line(light, dark, used)
+            line = token_line(light, dark, starter, used)
             if line:
                 print(line)
         elif part == 'html':
@@ -337,7 +332,8 @@ def main():
             print('helpers from the core: %s' % (', '.join(used) if used else 'none'))
             declared = {}
             for sname, si, se in js:
-                if sname == ENGINE or sname == name or si < script_open + 1:
+                in_core = len(core_lines) == 2 and core_lines[0] <= si <= core_lines[1]
+                if in_core or sname == name or si < script_open + 1:
                     continue
                 for line in show[si:se]:
                     m = DECL.match(line)
@@ -346,7 +342,7 @@ def main():
             code = strip_code(text)
             local = local_names(code)
             also = [(ident, sname) for ident, sname in declared.items()
-                    if ident not in local and re.search(r'(?<![\w$])%s(?![\w$])' % re.escape(ident), code)]
+                    if ident not in local and re.search(r'(?<![\w$.])%s(?![\w$])' % re.escape(ident), code)]
             if also:
                 print('also uses from other showcase sections: %s' % ', '.join('%s (%s)' % a for a in also))
     return 0

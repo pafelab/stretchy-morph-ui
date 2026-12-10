@@ -1,6 +1,6 @@
 # Component catalog
 
-The 31 components in `assets/showcase.html`. For each: the morph sentence, the techniques, the numbers, and the gotchas found while building it. To reuse one, run `python scripts/show_component.py NAME` (NAME is the banner in the table; `--list` shows them): it prints the entry below plus that component's CSS, markup and JS from the showcase, so you never open the 164 KB file. To read one entry by hand: `grep -n "^### " references/components.md`, then read that range.
+The 31 components in `assets/showcase.html`. For each: the morph sentence, the techniques, the numbers, and the gotchas found while building it. To reuse one, run `python scripts/show_component.py NAME` (NAME is the banner in the table; `--list` shows them): it prints the entry below plus that component's CSS, markup and JS from the showcase, so you never open the whole file. The showcase runs on the same core and the same colour tokens as `assets/starter.html`, so the printed parts paste into a copy of the starter as they are. To read one entry by hand: `grep -n "^### " references/components.md`, then read that range.
 
 | # | Component | Banner |
 |---|---|---|
@@ -36,7 +36,7 @@ The 31 components in `assets/showcase.html`. For each: the morph sentence, the t
 | 30 | Context menu from pointer | `context menu` |
 | 31 | Upload progress ring to check | `upload progress` |
 
-Also global: a segmented "ความเด้ง" control sets `bounce` to 1.8 / 1 / 0.5.
+Also global: a segmented "ความเด้ง" control calls `setDampingScale('soft' | 'bouncy' | 'stretchy')` (1.8 / 1 / 0.5).
 
 ---
 
@@ -62,7 +62,7 @@ Track position is one spring (k 200, c 22). Slides skew by velocity (`skewX(−v
 
 ### 6. Send button
 
-Click: label fades, width springs 200 → 56 with volume preservation, spinner shows; after 1.5 s it turns green, a check draws, and a width kick (+700) makes it pop; after 3.4 s it springs back. `aria-busy` plus a live status line ("กำลังส่ง…", "ส่งแล้ว"). Ignore clicks while busy.
+Click: label fades, width springs 200 → 56 with volume preservation, spinner shows; after 1.5 s it turns green, a check draws, and a width kick (+700) makes it pop; after 3.4 s it springs back. The written width is clamped (`Math.max(24, w)`): at the stretchy setting the shrink overshoots past 0, and the browser ignores a negative width. `aria-busy` plus a live status line ("กำลังส่ง…", "ส่งแล้ว"). Ignore clicks while busy.
 
 ### 7. Stretchy switch
 
@@ -126,13 +126,13 @@ Width (k 320) leads height (k 150) opening; height leads width closing. The form
 
 ### 22. Elastic accordion (makeAccordion in the core)
 
-- **Morph:** When a question is opened, its panel's height overshoots and settles, and it stretches because the height spring is underdamped (k 210, c 14) while the content inside lags by `−v·0.012` (±10 px) like something shaken in a box. Small companions, all capped so the overshoot stays the hero: the opened card drifts 6 px away from its neighbours (`gap`, a 0..1 spring k 260 c 18 driving its margins); every card below a moving panel squashes by the summed height velocity above it (`scale(1+y/2, 1−y)`, `y = v/30000` clamped ±4 %, origin top; peaks measured at 1.9 % desktop, 2.6 % phone); the chevron flips on a rotation spring (k 300, c 15) plus a squash kick (+7 opening, −5 closing). Closing uses a firmer spring (k 260, c 30) **and lands on a floor**: when a closing panel reaches 0 moving downward, its x and v are zeroed, because at bounce 0.5 any spring to 0 rings through 0 and the panel would reopen a few pixels.
+- **Morph:** When a question is opened, its panel's height overshoots and settles, and it stretches because the height spring is underdamped (k 210, c 14) while the content inside lags by `−v·0.012` (±10 px) like something shaken in a box. Small companions, all capped so the overshoot stays the hero: the opened card drifts 6 px away from its neighbours (`gap`, a 0..1 spring k 260 c 18 driving its margins); every card below a moving panel squashes by the summed height velocity above it (`scale(1+y/2, 1−y)`, `y = v/30000` clamped ±4 %, origin top; peaks measured at 1.9 % desktop, 2.6 % phone); the chevron flips on a rotation spring (k 300, c 15) plus a squash kick (+7 opening, −5 closing). Closing uses a firmer spring (k 260, c 30) **and lands on a floor**: when a closing panel reaches 0 moving downward, its x and v are zeroed, because at damping scale 0.5 any spring to 0 rings through 0 and the panel would reopen a few pixels.
 
 - **Markup and behaviour:** The showcase is plain `<details name="faq">` (opens without JS); the helper wraps each item's content in `.acc-panel > .acc-in` (`display:flow-root`, so child margins are measured), removes `name` (the browser would otherwise close siblings instantly, with no animation) and treats it as single mode, calls `preventDefault` on the summary click and keeps `open` until the close spring rests, and listens to `toggle` so find-in-page, `#hash` and scripts that set `open` animate too (it remembers the value it set itself, so its own changes are not mistaken for external ones). Also accepts `.acc-item > button.acc-btn[aria-controls] + .acc-panel > .acc-in` markup, with `aria-expanded` kept in sync. A worm segmented control switches ทีละข้อ / หลายข้อ (`faq.single = …`, which closes extras). A `ResizeObserver` on each `.acc-in` re-measures open panels when width or content changes.
 
 - **Framework-rendered markup:** The re-parenting is for plain, server-rendered or CMS HTML; for framework-rendered markup, render `.acc-panel > .acc-in` inside each `<details>` yourself (an existing panel is used as is), don't bind `open`, and call the helper once on mount and its `destroy()` on unmount, or port it like the React worm tabs.
 
-- **Access:** Panels are `inert` while closed; ArrowUp/Down (wrapping), Home, End move focus between headers and are ignored inside panel content.
+- **Access:** A panel is `inert` only while it closes. Closed `<details>` hide their content natively and button-markup panels get `hidden="until-found"`, so find-in-page still reaches closed answers and opens them (the `toggle` event for `<details>`, `beforematch` for the rest), with the spring. ArrowUp/Down (wrapping), Home, End move focus between headers and are ignored inside panel content.
 
 - **Layout:** Size the stage for *all* items open at 390 px (the showcase uses 560 px, 620 px under 600 px) so switching modes never moves the page.
 
@@ -156,11 +156,11 @@ Width (k 320) leads height (k 150) opening; height leads width closing. The form
 
 - **Markup and behaviour:** Measure the target with `getBoundingClientRect()` relative to the container, not `offsetLeft`/`offsetWidth`, which round to integers: centred rows sit on sub-pixel positions, so the integer rect left a hairline of the white surface at rest. Use a class other than the filter chips' `.chip`, which the filter-chip JS selects page-wide.
 
-- **Fill the chip when the blob lands.** The slow trailing edge (ζ ≈ .73) overshoots back inside the chip after arriving, which uncovered a 2 to 8 px white sliver for about 250 ms. On the first frame the blob covers the target (each edge within 3 px), the chip gets `.cc-on`, which makes its own surface violet and its label white. From then on the rebound merges into the chip, and the label turns white exactly when the blob arrives instead of after a guessed delay.
+- **Fill the chip when the blob lands, empty it when the blob leaves.** The slow trailing edge (ζ ≈ .73) overshoots back inside the chip after arriving, which uncovered a 2 to 8 px white sliver for about 250 ms. On the first frame the blob covers the target (each edge within 3 px), the chip gets `.cc-on`, which makes its own surface violet and its label white. From then on the rebound merges into the chip, and the label turns white exactly when the blob arrives instead of after a guessed delay. The chip the blob leaves keeps `.cc-on` until the blob uncovers its centre (both axes), and only `.cc-on` carries the colour transition: earlier, the class came off at click and the label faded back over .15 s, so the old chip showed a white label on a white chip as the blob left.
 
 - **Access:** Semantics: `role="radiogroup"` with `button role="radio" aria-checked`, roving `tabindex`, arrows (both axes) move *and* select with wrap, Home/End, an `aria-live` line updated only on user changes (not on init). Under reduced motion the check slot needs `transition:none!important` (see `references/pitfalls.md`).
 
-- **Porting:** keep the `.cc-on` timing and the three-layer paint order; a port that bound the selected style to `aria-checked` and kept `background` on the chips made the picked chip vanish mid-flight and hid the capsule behind the others (SKILL.md, "Moving indicators").
+- **Porting:** keep the `.cc-on` timing (on when covered, off when the centre is uncovered) and the three-layer paint order; a port that bound the selected style to `aria-checked` and kept `background` on the chips made the picked chip vanish mid-flight and hid the capsule behind the others (SKILL.md, "Moving indicators").
 
 ### 25. Stretchy OTP / PIN input
 

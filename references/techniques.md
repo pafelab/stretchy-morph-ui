@@ -1,6 +1,6 @@
 # Stretch techniques
 
-Eleven ways to make a transition stretch, plus the content rules that apply to all of them. Each one names its physical cause, shows the core code and gives the numbers that worked. Read only the sections for the techniques you picked: `grep -n "^## " references/techniques.md`, then read that range. To see a technique in a working component, `python scripts/show_component.py NAME --js` (names under "Seen in"). Helper signatures and the spring presets are in `references/core-api.md`.
+Eleven ways to make a transition stretch, plus the content rules that apply to all of them. The same techniques in Motion, React Spring or CSS: `references/motion-libraries.md`. Each one names its physical cause, shows the core code and gives the numbers that worked. Read only the sections for the techniques you picked: `grep -n "^## " references/techniques.md`, then read that range. To see a technique in a working component, `python scripts/show_component.py NAME --js` (names under "Seen in"). Helper signatures and the spring presets are in `references/core-api.md`.
 
 Contents
 1. Edge pair (worm)
@@ -163,7 +163,7 @@ input.addEventListener('change', () => q.kick(input.checked ? 7 : -7));
 
 Seen in: checkbox, chips, quantity, stars, cart, badge, send button success, accordion chevron.
 
-A spring that closes something to 0 (a panel height, a width) should *land* rather than ring: in `onUpdate`, when closing and `x <= 0` with `v < 0`, set `x` and `v` to 0. The global `bounce` can halve any damping, so "well damped" closing springs still cross 0 and reopen a few pixels.
+A spring that closes something to 0 (a panel height, a width) should *land* rather than ring: in `onUpdate`, when closing and `x <= 0` with `v < 0`, set `x` and `v` to 0. The global damping scale can halve any damping (`setDampingScale('stretchy')`), so "well damped" closing springs still cross 0 and reopen a few pixels. Anything that writes a size also clamps it (`Math.max(0, x)`): the browser ignores a negative width, and `check_page.py` reports one when it sees it.
 
 ## 8. Goo filter
 

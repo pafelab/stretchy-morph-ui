@@ -10,8 +10,8 @@
 <style>
 :root{
   --bg:#EFEDFB; --surface:#FFFFFF; --ink:#1C1840; --muted:#5E5A7E; --line:#D9D5F0;
-  --violet:#6B4EFF; --pink:#FF4F7B; --teal:#0FA597; --sun:#FFC23C;
-  --stage-v:#E2DCFF; --stage-p:#FFDFE7; --stage-t:#D3F3EE; --island:#17132E;
+  --accent:#6B4EFF; --accent-2:#FF4F7B; --ok:#0FA597; --accent-3:#FFC23C;
+  --stage:#E2DCFF; --stage-2:#FFDFE7; --stage-3:#D3F3EE; --island:#17132E;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -20,15 +20,15 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#14112B; --surface:#1E1A3D; --ink:#EFECFF; --muted:#A8A3CF; --line:#332E5E;
-    --violet:#8470FF; --pink:#FF6B91; --teal:#22BFAE; --sun:#FFCF5C;
-    --stage-v:#262052; --stage-p:#3B1B32; --stage-t:#123532; --island:#000;
+    --accent:#8470FF; --accent-2:#FF6B91; --ok:#22BFAE; --accent-3:#FFCF5C;
+    --stage:#262052; --stage-2:#3B1B32; --stage-3:#123532; --island:#000;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#14112B; --surface:#1E1A3D; --ink:#EFECFF; --muted:#A8A3CF; --line:#332E5E;
-  --violet:#8470FF; --pink:#FF6B91; --teal:#22BFAE; --sun:#FFCF5C;
-  --stage-v:#262052; --stage-p:#3B1B32; --stage-t:#123532; --island:#000;
+  --accent:#8470FF; --accent-2:#FF6B91; --ok:#22BFAE; --accent-3:#FFCF5C;
+  --stage:#262052; --stage-2:#3B1B32; --stage-3:#123532; --island:#000;
   color-scheme:dark;
 }
 html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
@@ -41,14 +41,14 @@ body{
   transition:background .4s,color .4s;
 }
 button{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .btn-solid,.btn-ghost,.btn-danger{border-radius:999px;padding:8px 22px;font-weight:600;cursor:pointer;font-size:15px;border:1px solid transparent;white-space:nowrap}
-.btn-solid{background:var(--violet);color:#fff}
-.btn-danger{background:var(--pink);color:#fff}
+.btn-solid{background:var(--accent);color:#fff}
+.btn-danger{background:var(--accent-2);color:#fff}
 .btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
 button:disabled{opacity:.4;cursor:default}
 
@@ -58,10 +58,15 @@ header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:s
 .bounce{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:15px}
 
 /* ---------- segmented with stretchy indicator ---------- */
-.seg{position:relative;display:inline-flex;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
-.seg-ind{position:absolute;left:0;top:4px;bottom:4px;border-radius:999px;background:var(--ink);will-change:transform,width;pointer-events:none}
-.seg button{position:relative;z-index:1;border:0;background:none;color:var(--muted);padding:5px 16px;border-radius:999px;cursor:pointer;transition:color .25s;white-space:nowrap;font-size:15px}
-.seg button.on{color:var(--bg)}
+/* Layers: the bar isolates; item surfaces paint at -2, the indicator at -1, labels on top, so the indicator passes over
+   items and under their text. Items get no background, border or z-index. .on is set by the indicator (on when it covers
+   the item, off when the item's centre is uncovered) and carries the colour transition: fades in, drops at once. */
+.seg{position:relative;isolation:isolate;display:inline-flex;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
+.seg-ind{position:absolute;left:0;top:4px;bottom:4px;z-index:-1;border-radius:999px;background:var(--ink);pointer-events:none}
+.seg button{position:relative;border:0;background:none;color:var(--muted);padding:5px 16px;border-radius:999px;cursor:pointer;white-space:nowrap;font-size:15px}
+.seg button::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;transition:background-color .2s}
+.seg button:hover:not(.on)::before{background:var(--line)}
+.seg button.on{color:var(--bg);transition:color .25s}
 
 /* ---------- hero island ---------- */
 .hero{display:grid;grid-template-columns:1fr 1.05fr;gap:48px;align-items:center;padding:36px 0 96px}
@@ -71,31 +76,31 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .index a{color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 16px;font-size:15px;transition:background .2s,color .2s}
 .index a:hover{background:var(--ink);color:var(--bg)}
 
-.phone{position:relative;height:340px;border-radius:44px;background:var(--stage-v);overflow:hidden}
+.phone{position:relative;height:340px;border-radius:44px;background:var(--stage);overflow:hidden}
 .statusbar{display:flex;justify-content:space-between;align-items:center;padding:18px 30px 0;font-weight:600;font-size:15px}
 .island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:126px;height:37px;border-radius:19px;background:var(--island);color:#fff;overflow:hidden;z-index:2}
 .pane{position:absolute;top:0;left:50%;width:126px;height:37px;display:flex;align-items:center;opacity:0;filter:blur(6px);transform:translateX(-50%) scale(.9);transition:opacity .16s,filter .16s,transform .25s;pointer-events:none}
 .pane.on{opacity:1;filter:none;transform:translateX(-50%);transition:opacity .28s .12s,filter .28s .12s,transform .45s .08s cubic-bezier(.3,1.5,.5,1);pointer-events:auto}
 .pane-music{gap:12px;padding:0 18px 0 16px}
-.art{width:46px;height:46px;border-radius:13px;background:var(--sun);display:grid;place-items:center;flex:none}
+.art{width:46px;height:46px;border-radius:13px;background:var(--accent-3);display:grid;place-items:center;flex:none}
 .art span{width:18px;height:18px;border-radius:50%;background:#241E4E}
 .meta{min-width:0;line-height:1.35}
 .meta b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta small{font-size:13px;color:rgba(255,255,255,.62)}
 .bars{display:flex;gap:3px;align-items:center;height:24px;margin-left:auto;flex:none}
-.bars i{width:3px;height:100%;border-radius:2px;background:var(--pink);animation:eq 1s ease-in-out infinite}
+.bars i{width:3px;height:100%;border-radius:2px;background:var(--accent-2);animation:eq 1s ease-in-out infinite}
 .bars i:nth-child(2){animation-delay:-.35s}.bars i:nth-child(3){animation-delay:-.6s}.bars i:nth-child(4){animation-delay:-.15s}
 @keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
-.pane-timer{justify-content:space-between;padding:0 16px;color:var(--teal);font-weight:700;font-variant-numeric:tabular-nums}
+.pane-timer{justify-content:space-between;padding:0 16px;color:var(--ok);font-weight:700;font-variant-numeric:tabular-nums}
 .pane-call{flex-direction:column;align-items:stretch;justify-content:space-between;padding:20px 22px}
 .caller{display:flex;align-items:center;gap:14px;line-height:1.35}
-.avatar{width:50px;height:50px;border-radius:50%;background:var(--teal);display:grid;place-items:center;font-weight:700;flex:none}
+.avatar{width:50px;height:50px;border-radius:50%;background:var(--ok);display:grid;place-items:center;font-weight:700;flex:none}
 .caller b{display:block;font-size:19px}
 .caller small{color:rgba(255,255,255,.62);font-size:13px}
 .call-actions{display:flex;justify-content:space-between}
 .call-actions button{width:52px;height:52px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#fff}
-.decline{background:var(--pink)}.decline svg{transform:rotate(135deg)}
-.accept{background:var(--teal)}
+.decline{background:var(--accent-2)}.decline svg{transform:rotate(135deg)}
+.accept{background:var(--ok)}
 .phone .seg{position:absolute;bottom:20px;left:50%;transform:translateX(-50%)}
 
 /* ---------- groups and specimens ---------- */
@@ -116,7 +121,7 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .tab-out{font-stretch:75%;font-weight:700;font-size:28px;line-height:1.3;text-align:center;transition:opacity .14s,transform .14s;min-height:1.3em}
 .tab-out.swap{opacity:0;transform:translateY(6px)}
 .tabs{padding:6px}
-.tabs .seg-ind{top:6px;bottom:6px;background:var(--violet)}
+.tabs .seg-ind{top:6px;bottom:6px;background:var(--accent)}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 13px;font-size:13px;line-height:1.3}
 .tabs button.on{color:#fff}
 
@@ -124,12 +129,12 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .stepper{width:100%;max-width:440px}
 .steps{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px}
 .steps-rail{position:absolute;top:22px;left:0;width:0;height:4px;border-radius:2px;background:var(--line)}
-.steps-fill{height:100%;width:0;border-radius:2px;background:var(--violet)}
-.steps-blob{position:absolute;left:0;top:2px;width:44px;height:44px;border-radius:22px;background:var(--violet)}
+.steps-fill{height:100%;width:0;border-radius:2px;background:var(--accent)}
+.steps-blob{position:absolute;left:0;top:2px;width:44px;height:44px;border-radius:22px;background:var(--accent)}
 .step{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:var(--muted);text-align:center}
 .step-dot{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:15px;transition:background .25s,border-color .25s,color .25s}
 .step-dot svg{display:none;width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.step.done .step-dot{background:var(--violet);border-color:var(--violet);color:#fff;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.step.done .step-dot{background:var(--accent);border-color:var(--accent);color:#fff;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
 .step.done .step-dot span{display:none}
 .step.done .step-dot svg{display:block}
 .step.cur .step-dot{background:transparent;border-color:transparent;color:#fff}
@@ -142,13 +147,13 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
 .setrow+.setrow{border-top:1px solid var(--line)}
 .switch{position:relative;width:60px;height:34px;border-radius:999px;border:0;background:var(--line);cursor:pointer;transition:background .3s;flex:none;padding:0}
-.switch[aria-checked="true"]{background:var(--teal)}
+.switch[aria-checked="true"]{background:var(--ok)}
 .knob{position:absolute;left:0;top:50%;width:26px;height:26px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(20,10,60,.3);transform:translate(4px,-50%)}
 
 /* ---------- send button ---------- */
 .send-stage{grid-template-rows:auto auto;gap:14px;align-content:center}
-.send{position:relative;height:56px;width:200px;border-radius:999px;border:0;background:var(--violet);color:#fff;font-weight:600;cursor:pointer;transition:background .3s;overflow:hidden;padding:0;display:grid;place-items:center}
-.send.done{background:var(--teal)}
+.send{position:relative;height:56px;width:200px;border-radius:999px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;transition:background .3s;overflow:hidden;padding:0;display:grid;place-items:center}
+.send.done{background:var(--ok)}
 .send-label{transition:opacity .15s;white-space:nowrap}
 .send.busy .send-label{opacity:0}
 .send svg{position:absolute;inset:0;margin:auto;width:26px;height:26px;opacity:0;transition:opacity .2s}
@@ -166,15 +171,15 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .radio,.cb{position:relative;display:flex;align-items:center;gap:14px;padding:7px 0;cursor:pointer;line-height:1.35}
 .radio input,.cb input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
 .radio-ring{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;transition:border-color .25s}
-.radio input:checked+.radio-ring{border-color:var(--violet)}
-.radio input:focus-visible+.radio-ring,.cb input:focus-visible+.cb-box{outline:3px solid var(--violet);outline-offset:3px}
+.radio input:checked+.radio-ring{border-color:var(--accent)}
+.radio input:focus-visible+.radio-ring,.cb input:focus-visible+.cb-box{outline:3px solid var(--accent);outline-offset:3px}
 .radio small{display:block;color:var(--muted);font-size:13px}
-.radio-dot{position:absolute;left:0;top:0;width:12px;height:12px;border-radius:6px;background:var(--violet);pointer-events:none}
+.radio-dot{position:absolute;left:0;top:0;width:12px;height:12px;border-radius:6px;background:var(--accent);pointer-events:none}
 .checks{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .cb-box{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;flex:none;transition:background .2s,border-color .2s}
 .cb-box svg{width:16px;height:16px}
 .cb-box path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .3s}
-.cb input:checked+.cb-box{background:var(--violet);border-color:var(--violet)}
+.cb input:checked+.cb-box{background:var(--accent);border-color:var(--accent)}
 .cb input:checked+.cb-box path{stroke-dashoffset:0}
 
 /* ---------- chips ---------- */
@@ -190,12 +195,12 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
    A border on the chip itself would paint over the blob as a ring on every chip it crosses. */
 .cc-title{font-weight:700;margin:0 0 14px;text-align:center}
 .cchips{position:relative;isolation:isolate;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:380px}
-.cc-blob{position:absolute;left:0;top:0;width:0;height:0;background:var(--violet);z-index:-1;pointer-events:none}
-.cchip{position:relative;display:inline-flex;align-items:center;height:40px;padding:0 29px;border-radius:999px;border:1px solid transparent;background:none;font-size:15px;white-space:nowrap;cursor:pointer;transition:color .15s}
+.cc-blob{position:absolute;left:0;top:0;width:0;height:0;background:var(--accent);z-index:-1;pointer-events:none}
+.cchip{position:relative;display:inline-flex;align-items:center;height:40px;padding:0 29px;border-radius:999px;border:1px solid transparent;background:none;font-size:15px;white-space:nowrap;cursor:pointer}
 .cchip::before{content:"";position:absolute;inset:-1px;border-radius:inherit;border:1px solid var(--line);background:var(--surface);z-index:-2;transition:border-color .2s}
 .cchip:hover::before{border-color:var(--muted)}
-.cchip.cc-on{color:#fff}
-.cchip.cc-on::before{background:var(--violet);border-color:transparent}
+.cchip.cc-on{color:#fff;transition:color .15s}
+.cchip.cc-on::before{background:var(--accent);border-color:transparent}
 /* a spring writes this width every frame; the reduced-motion rule below would otherwise turn each
    write into a 10 ms CSS transition that lags the padding the same spring writes, so widths would jump */
 .cchip-ic{display:inline-grid;place-items:center;width:0;height:20px;transition:none!important}
@@ -205,7 +210,7 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 /* ---------- search ---------- */
 .search-area{width:100%;display:flex;flex-direction:column;align-items:center;gap:20px}
 .search{position:relative;width:52px;height:52px;border-radius:26px;background:var(--surface);overflow:hidden;box-shadow:0 0 0 1px var(--line)}
-.search:focus-within{box-shadow:0 0 0 2px var(--violet)}
+.search:focus-within{box-shadow:0 0 0 2px var(--accent)}
 .search-btn{position:absolute;left:0;top:0;width:52px;height:52px;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:26px}
 .search-input{position:absolute;left:48px;right:50px;top:0;height:52px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none;opacity:0;min-width:0;padding:0;transition:opacity .15s}
 .search-input::-webkit-search-cancel-button{display:none}
@@ -225,10 +230,10 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .dd-btn b{font-weight:600}
 .dd-btn svg{margin-left:auto;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
 .dd.open .dd-btn svg{transform:rotate(180deg)}
-.dd-ind{position:absolute;left:6px;right:6px;top:0;height:42px;border-radius:12px;background:var(--stage-v);pointer-events:none}
+.dd-ind{position:absolute;left:6px;right:6px;top:0;height:42px;border-radius:12px;background:var(--stage);pointer-events:none}
 .dd-list{list-style:none;margin:0;padding:4px 6px 8px;outline:none;border-top:1px solid var(--line)}
 .dd-list li{position:relative;z-index:1;height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:12px;cursor:pointer;font-size:15px;white-space:nowrap}
-.dd-list li[aria-selected="true"]{font-weight:700;color:var(--violet)}
+.dd-list li[aria-selected="true"]{font-weight:700;color:var(--accent)}
 .dd-list li svg{width:18px;height:18px;opacity:0}
 .dd-list li[aria-selected="true"] svg{opacity:1}
 .prods{list-style:none;margin:76px auto 0;padding:0;max-width:360px;display:flex;flex-direction:column;gap:8px}
@@ -243,8 +248,8 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .vol-head output{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
 .slider{position:relative;height:56px;margin:22px 14px 0;touch-action:none;cursor:pointer}
 .rail{position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;border-radius:4px;background:var(--line)}
-.fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:var(--violet)}
-.thumb{position:absolute;left:0;top:50%;width:28px;height:28px;border-radius:999px;background:var(--violet);box-shadow:0 0 0 5px var(--surface)}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:var(--accent)}
+.thumb{position:absolute;left:0;top:50%;width:28px;height:28px;border-radius:999px;background:var(--accent);box-shadow:0 0 0 5px var(--surface)}
 .bubble{position:absolute;left:0;bottom:44px;min-width:44px;padding:3px 10px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;text-align:center;transform-origin:50% 100%;transform:scale(0);pointer-events:none;font-variant-numeric:tabular-nums}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;margin-left:-5px;background:inherit;border-radius:2px;transform:rotate(45deg)}
 
@@ -263,7 +268,7 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .rate-cap{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:999px;background:var(--surface);pointer-events:none}
 .star{position:relative;z-index:1;width:50px;height:50px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:50%}
 .star svg{width:34px;height:34px;fill:var(--line);transition:fill .2s}
-.star.lit svg{fill:var(--sun)}
+.star.lit svg{fill:var(--accent-3)}
 .rate-word{margin:16px 0 0;font-weight:700;font-size:18px;min-height:1.7em;text-align:center}
 
 /* ---------- carousel ---------- */
@@ -283,11 +288,11 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .worm{position:absolute;left:0;top:8px;height:8px;width:8px;border-radius:4px;background:var(--ink);pointer-events:none}
 
 /* ---------- sidebar ---------- */
-.sb-stage{display:block;place-items:normal;background:var(--stage-t);padding:24px}
+.sb-stage{display:block;place-items:normal;background:var(--stage-3);padding:24px}
 .app{position:relative;height:420px;border-radius:24px;background:var(--surface);overflow:hidden}
 .sb{position:absolute;left:0;top:0;bottom:0;width:248px;z-index:2;color:#fff;display:flex;flex-direction:column;gap:14px;padding:14px 12px}
 .sb-bg{position:absolute;left:0;top:0;height:100%;overflow:visible;z-index:-1;pointer-events:none}
-.sb-bg path{fill:var(--violet)}
+.sb-bg path{fill:var(--accent)}
 .sb-top{display:flex;align-items:center;gap:6px;height:44px;white-space:nowrap;overflow:hidden;font-weight:700}
 .sb-toggle{width:52px;height:44px;flex:none;border:0;border-radius:14px;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
 .sb-toggle:hover{background:rgba(255,255,255,.12)}
@@ -297,11 +302,11 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .sb-item.on{color:#fff;font-weight:600}
 .sb-label{transition:opacity .22s,transform .35s cubic-bezier(.3,1.5,.5,1);transition-delay:calc(var(--i,0)*40ms + 60ms)}
 .sb.collapsed .sb-label{opacity:0;transform:translateX(-12px);transition-delay:0s}
-.badge{position:absolute;left:calc(100% - 36px);top:11px;width:22px;height:22px;border-radius:11px;background:var(--pink);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;overflow:hidden;transition:left .45s cubic-bezier(.3,1.5,.5,1),top .45s cubic-bezier(.3,1.5,.5,1),width .3s,height .3s,font-size .2s,transform .4s cubic-bezier(.3,1.8,.5,1)}
+.badge{position:absolute;left:calc(100% - 36px);top:11px;width:22px;height:22px;border-radius:11px;background:var(--accent-2);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;overflow:hidden;transition:left .45s cubic-bezier(.3,1.5,.5,1),top .45s cubic-bezier(.3,1.5,.5,1),width .3s,height .3s,font-size .2s,transform .4s cubic-bezier(.3,1.8,.5,1)}
 .sb.collapsed .badge{left:31px;top:8px;width:10px;height:10px;font-size:0}
 .badge.gone{transform:scale(0)}
 .sb-user{margin-top:auto;display:flex;align-items:center;gap:12px;padding:0 10px;white-space:nowrap;overflow:hidden;line-height:1.35}
-.sb-avatar{width:32px;height:32px;border-radius:50%;background:var(--sun);color:#241E4E;font-weight:700;display:grid;place-items:center;flex:none;font-size:14px}
+.sb-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-3);color:#241E4E;font-weight:700;display:grid;place-items:center;flex:none;font-size:14px}
 .sb-user small{display:block;color:rgba(255,255,255,.7);font-size:12px}
 .sb-user b{font-size:14px}
 .app-main{height:100%;padding:28px 28px 28px 276px;overflow:hidden}
@@ -310,13 +315,13 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .app-main.swap .app-title,.app-main.swap .app-desc{opacity:0;transform:translateY(6px)}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
 .tiles span{height:92px;border-radius:16px;background:var(--bg)}
-.tiles span:first-child{background:var(--stage-v)}
+.tiles span:first-child{background:var(--stage)}
 .lines{display:flex;flex-direction:column;gap:12px;margin-top:24px}
 .lines span{height:10px;border-radius:5px;background:var(--line)}
 
 /* ---------- goo menu ---------- */
 .goo{position:absolute;inset:0;filter:url(#goo)}
-.goo-main,.goo-item{position:absolute;left:50%;top:60%;border:0;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transform:translate(-50%,-50%)}
+.goo-main,.goo-item{position:absolute;left:50%;top:60%;border:0;border-radius:50%;background:var(--accent-2);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transform:translate(-50%,-50%)}
 .goo-main{width:68px;height:68px;z-index:2}
 .goo-item{width:52px;height:52px;transform:translate(-50%,-50%) scale(.5)}
 .goo-main svg{width:28px;height:28px;transition:transform .5s cubic-bezier(.3,1.8,.5,1)}
@@ -325,15 +330,15 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 
 /* ---------- modal ---------- */
 .proj{width:100%;max-width:340px;background:var(--surface);border-radius:24px;padding:20px 22px}
-.proj-thumb{height:96px;border-radius:16px;background:var(--stage-v);display:flex;align-items:flex-end;gap:8px;padding:14px}
-.proj-thumb i{display:block;width:22px;border-radius:6px;background:var(--violet)}
+.proj-thumb{height:96px;border-radius:16px;background:var(--stage);display:flex;align-items:flex-end;gap:8px;padding:14px}
+.proj-thumb i{display:block;width:22px;border-radius:6px;background:var(--accent)}
 .proj b{display:block;font-size:18px;margin-top:14px;line-height:1.4}
 .proj small{color:var(--muted);font-size:14px}
 .proj-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
 .m-status{margin:16px 0 0;color:var(--muted);font-size:15px;min-height:1.7em;text-align:center}
 .scrim{position:fixed;inset:0;background:rgba(18,14,48,.45);opacity:0;pointer-events:none;transition:opacity .3s;z-index:50}
 .scrim.on{opacity:1;pointer-events:auto}
-.modal{position:fixed;left:0;top:0;z-index:51;overflow:hidden;background:var(--pink);color:var(--ink);transition:background .3s;box-shadow:0 30px 60px -20px rgba(20,10,60,.55)}
+.modal{position:fixed;left:0;top:0;z-index:51;overflow:hidden;background:var(--accent-2);color:var(--ink);transition:background .3s;box-shadow:0 30px 60px -20px rgba(20,10,60,.55)}
 .modal.open{background:var(--surface)}
 .modal-label{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;font-size:15px;white-space:nowrap;transition:opacity .15s}
 .modal.open .modal-label{opacity:0}
@@ -347,7 +352,7 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .toast-stage{place-items:start center}
 .toasts{position:absolute;left:0;right:0;bottom:28px;height:0}
 .toast{position:absolute;left:50%;bottom:0;height:48px;width:48px;border-radius:24px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:10px;padding:0 9px;overflow:hidden;white-space:nowrap;cursor:pointer;font-size:15px;transition:opacity .3s,filter .3s;transform:translate(-50%,60px)}
-.toast-ic{width:30px;height:30px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;flex:none}
+.toast-ic{width:30px;height:30px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;flex:none}
 .toast-ic svg{width:16px;height:16px;stroke-width:3}
 .toast-tx{opacity:0;transition:opacity .12s}
 .toast.wide .toast-tx{opacity:1;transition:opacity .25s .12s}
@@ -363,19 +368,19 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .tip::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;margin-left:-5px;background:inherit;border-radius:2px;transform:rotate(45deg)}
 .tip-measure{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:14px;font-weight:600;pointer-events:none}
 .sample{margin:30px 0 0;max-width:28ch;text-align:center;font-size:18px;line-height:1.7}
-.sample-img{display:none;width:120px;height:64px;margin:0 auto 12px;border-radius:14px;background:var(--sun);position:relative;overflow:hidden}
-.sample-img::before{content:"";position:absolute;left:-10px;bottom:-30px;width:90px;height:60px;border-radius:50%;background:var(--teal)}
+.sample-img{display:none;width:120px;height:64px;margin:0 auto 12px;border-radius:14px;background:var(--accent-3);position:relative;overflow:hidden}
+.sample-img::before{content:"";position:absolute;left:-10px;bottom:-30px;width:90px;height:60px;border-radius:50%;background:var(--ok)}
 .sample-img::after{content:"";position:absolute;right:16px;top:12px;width:16px;height:16px;border-radius:50%;background:#fff}
 .sample.fx-b .sample-tx{font-weight:700}
 .sample.fx-i .sample-tx{font-style:italic}
 .sample.fx-u .sample-tx{text-decoration:underline;text-underline-offset:6px}
-.sample.fx-link .sample-tx{color:var(--violet)}
+.sample.fx-link .sample-tx{color:var(--accent)}
 .sample.fx-img .sample-img{display:block;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
 
 /* ---------- bottom sheet ---------- */
 .sheet-stage{padding:24px}
 .sheet-frame{position:relative;width:100%;max-width:340px;height:400px;border-radius:32px;background:var(--surface);overflow:hidden;padding:18px}
-.photo{position:relative;height:150px;border-radius:20px;background:var(--sun);overflow:hidden}
+.photo{position:relative;height:150px;border-radius:20px;background:var(--accent-3);overflow:hidden}
 .photo .sunc{position:absolute;right:30px;top:22px;width:30px;height:30px;border-radius:50%;background:#fff}
 .photo .hill{position:absolute;border-radius:50%}
 .photo .h1{left:-30px;bottom:-60px;width:220px;height:130px;background:#6B4EFF}
@@ -404,7 +409,7 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .notes li{background:var(--surface);border-radius:16px;padding:10px 16px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
 .notes li.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(.6,1.2);opacity:0}}
-.fab{position:absolute;right:20px;bottom:20px;width:60px;height:60px;border-radius:30px;background:var(--violet);color:#fff;overflow:hidden;box-shadow:0 12px 26px -12px rgba(60,30,180,.7)}
+.fab{position:absolute;right:20px;bottom:20px;width:60px;height:60px;border-radius:30px;background:var(--accent);color:#fff;overflow:hidden;box-shadow:0 12px 26px -12px rgba(60,30,180,.7)}
 .fab-open{position:absolute;right:0;bottom:0;width:60px;height:60px;border:0;background:none;cursor:pointer;display:grid;place-items:center;transition:opacity .15s,transform .35s}
 .fab.open .fab-open{opacity:0;transform:rotate(90deg)}
 .fab-panel{position:absolute;right:0;bottom:0;width:300px;height:236px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px;opacity:0;transition:opacity .1s}
@@ -425,13 +430,13 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .acc details.open{box-shadow:0 16px 30px -20px rgba(60,30,180,.6)}
 .acc summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 20px;cursor:pointer;font-weight:600;line-height:1.4;list-style:none;border-radius:20px;transition:color .25s}
 .acc summary::-webkit-details-marker{display:none}
-.acc details.open summary{color:var(--violet)}
+.acc details.open summary{color:var(--accent)}
 /* the chevron's transform is written by a spring: no CSS transition on it */
 .acc-panel{height:0;overflow:hidden}
 .acc-in{padding:0 20px 18px;color:var(--muted);font-size:15px}
 .acc-in p{margin:0}
 .acc-pay{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.acc-pay li{padding:2px 12px;border-radius:999px;background:var(--stage-v);color:var(--ink);font-size:14px}
+.acc-pay li{padding:2px 12px;border-radius:999px;background:var(--stage);color:var(--ink);font-size:14px}
 
 /* ---------- add to cart ---------- */
 .shop-stage{display:block;place-items:normal;padding:24px}
@@ -439,15 +444,15 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .shop-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;line-height:1.4}
 .shop-head b{display:block;font-size:19px}
 .shop-head small{color:var(--muted);font-size:14px;transition:color .3s}
-.shop-head small.free{color:var(--teal);font-weight:600}
+.shop-head small.free{color:var(--ok);font-weight:600}
 .cart-wrap{position:relative;flex:none}
 .cart{position:relative;height:48px;width:48px;border-radius:24px;background:var(--ink);color:var(--bg);overflow:hidden;white-space:nowrap}
 .cart-ic{position:absolute;right:12px;top:12px;width:24px;height:24px}
 .cart-ic svg{width:24px;height:24px}
 .cart-tx{position:absolute;right:46px;top:0;line-height:48px;font-size:15px;font-weight:700;opacity:0;transition:opacity .15s;font-variant-numeric:tabular-nums}
 .cart.has .cart-tx{opacity:1;transition:opacity .25s .1s}
-.cart-badge{position:absolute;right:-6px;top:-7px;z-index:2;min-width:22px;height:22px;border-radius:11px;background:var(--pink);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px;transform:scale(0);box-shadow:0 0 0 3px var(--surface)}
-.cart-ring{position:absolute;right:0;top:0;width:48px;height:48px;border-radius:50%;border:2px solid var(--violet);opacity:0;pointer-events:none}
+.cart-badge{position:absolute;right:-6px;top:-7px;z-index:2;min-width:22px;height:22px;border-radius:11px;background:var(--accent-2);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px;transform:scale(0);box-shadow:0 0 0 3px var(--surface)}
+.cart-ring{position:absolute;right:0;top:0;width:48px;height:48px;border-radius:50%;border:2px solid var(--accent);opacity:0;pointer-events:none}
 .cart-ring.go{animation:ring .65s cubic-bezier(.2,.7,.3,1)}
 @keyframes ring{from{transform:scale(.8);opacity:.8}to{transform:scale(1.9);opacity:0}}
 .cart-measure{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:15px;font-weight:700;pointer-events:none;font-variant-numeric:tabular-nums}
@@ -458,8 +463,8 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .prod b{font-size:16px}
 .prod small{color:var(--muted);font-size:14px}
 .atc{position:relative;height:46px;margin-top:12px}
-.atc-body{position:absolute;left:50%;top:0;bottom:0;width:100%;border-radius:23px;background:var(--violet);transform:translateX(-50%);transition:background .3s;overflow:hidden}
-.atc.adding .atc-body{background:var(--teal)}
+.atc-body{position:absolute;left:50%;top:0;bottom:0;width:100%;border-radius:23px;background:var(--accent);transform:translateX(-50%);transition:background .3s;overflow:hidden}
+.atc.adding .atc-body{background:var(--ok)}
 .atc.on .atc-body{background:var(--bg)}
 .atc-body button:focus-visible{outline-offset:-3px}
 .atc-add{position:absolute;inset:0;border:0;background:none;color:#fff;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap;border-radius:23px;display:flex;align-items:center;justify-content:center;gap:6px;transition:opacity .15s}
@@ -468,7 +473,7 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .atc-check{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .atc-check path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .15s}
 .atc.adding .atc-check path{stroke-dashoffset:0;transition:stroke-dashoffset .3s .15s}
-.atc-ctl{position:absolute;top:5px;width:36px;height:36px;border-radius:50%;border:0;background:var(--surface);color:var(--violet);display:grid;place-items:center;cursor:pointer;opacity:0;padding:0;pointer-events:none;transition:opacity .15s;box-shadow:0 1px 2px rgba(20,10,60,.14)}
+.atc-ctl{position:absolute;top:5px;width:36px;height:36px;border-radius:50%;border:0;background:var(--surface);color:var(--accent);display:grid;place-items:center;cursor:pointer;opacity:0;padding:0;pointer-events:none;transition:opacity .15s;box-shadow:0 1px 2px rgba(20,10,60,.14)}
 .atc-ctl svg{width:18px;height:18px;stroke-width:2.6}
 .atc-minus{left:5px}.atc-plus{right:5px}
 .atc-n{position:absolute;left:50%;top:0;line-height:46px;transform:translateX(-50%);font-weight:700;font-size:17px;opacity:0;transition:opacity .15s;font-variant-numeric:tabular-nums;pointer-events:none}
@@ -508,14 +513,14 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .dp-caps{position:absolute;inset:0;transition:opacity .25s;pointer-events:none}
 .dp-layer.picking .dp-caps{opacity:.65}
 .dp-cap{position:absolute;left:0;height:38px;width:0;border-radius:19px;background:var(--range);opacity:0}
-.dp-blob{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:20px;background:var(--violet);transform:scale(0);pointer-events:none}
+.dp-blob{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:20px;background:var(--accent);transform:scale(0);pointer-events:none}
 .dp-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:46px;height:100%}
 .dp-day{position:relative;border:0;background:none;padding:0;cursor:pointer;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink);border-radius:14px;transition:color .1s}
 .dp-day::before{content:"";position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;z-index:-1;transition:background .15s}
 .dp-day:hover:not(:disabled):not(.cap)::before{background:var(--range)}
 .dp-day:disabled{color:var(--muted);opacity:.4;cursor:default}
 .dp-day.cap{color:#fff;font-weight:700;transition:color .15s .1s}
-.dp-day.today::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--violet)}
+.dp-day.today::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--accent)}
 .dp-day.cap.today::after{background:#fff}
 .dp-day:focus-visible{outline-offset:-3px}
 .dp-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:0 2px}
@@ -537,52 +542,52 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .dp-clear{margin-top:16px}
 
 /* ---------- otp input ---------- */
-.otp-stage{background:var(--stage-v);flex-direction:column;gap:16px}
+.otp-stage{background:var(--stage);flex-direction:column;gap:16px}
 .otp-card{width:100%;max-width:360px;background:var(--surface);border-radius:24px;padding:22px 20px;display:flex;flex-direction:column;align-items:center;gap:14px}
 .otp-wrap{position:relative;display:flex;gap:8px;isolation:isolate;will-change:transform}
-.otp-ind{position:absolute;top:0;bottom:0;left:0;border-radius:14px;border:2.5px solid var(--violet);background:rgba(107,78,255,.10);pointer-events:none;z-index:-1;opacity:0;transition:opacity .2s,border-color .25s,background .25s}
+.otp-ind{position:absolute;top:0;bottom:0;left:0;border-radius:14px;border:2.5px solid var(--accent);background:rgba(107,78,255,.10);pointer-events:none;z-index:-1;opacity:0;transition:opacity .2s,border-color .25s,background .25s}
 .otp-wrap.active .otp-ind{opacity:1}
-.otp-wrap.err .otp-ind{border-color:var(--pink);background:rgba(255,79,123,.14)}
-.otp-wrap.ok .otp-ind{border-color:var(--teal);background:rgba(15,165,151,.14)}
+.otp-wrap.err .otp-ind{border-color:var(--accent-2);background:rgba(255,79,123,.14)}
+.otp-wrap.ok .otp-ind{border-color:var(--ok);background:rgba(15,165,151,.14)}
 .otp-box{width:44px;height:54px;border-radius:14px;border:1.5px solid var(--line);background:transparent;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);outline:none;padding:0;transition:border-color .2s}
 .otp-box:focus{border-color:transparent}
-.otp-wrap.ok .otp-box{border-color:var(--teal);color:var(--teal)}
-.otp-wrap.err .otp-box{border-color:var(--pink);color:var(--pink)}
+.otp-wrap.ok .otp-box{border-color:var(--ok);color:var(--ok)}
+.otp-wrap.err .otp-box{border-color:var(--accent-2);color:var(--accent-2)}
 .otp-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .otp-btn{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s}
-.otp-btn:hover{background:var(--stage-v)}
+.otp-btn:hover{background:var(--stage)}
 .otp-msg{font-size:13px;color:var(--muted);min-height:1.4em;margin:0}
 
 /* ---------- notification bell ---------- */
-.bell-stage{background:var(--stage-p);display:block;place-items:normal;padding:24px;min-height:360px}
+.bell-stage{background:var(--stage-2);display:block;place-items:normal;padding:24px;min-height:360px}
 .bell-bar{display:flex;align-items:center;justify-content:space-between;max-width:340px;margin:0 auto;background:var(--surface);border-radius:20px;padding:10px 14px;box-shadow:0 0 0 1px var(--line)}
-.bell-add{border:0;background:var(--violet);color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.bell-add{border:0;background:var(--accent);color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
 .bell-anchor{position:relative}
 .bell-btn{position:relative;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer}
 .bell-icon{transform-origin:50% 15%;display:block}
-.bell-badge{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--pink);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;pointer-events:none}
+.bell-badge{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--accent-2);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;pointer-events:none}
 .bell-badge[hidden]{display:none}
 .bell-pop{position:absolute;right:0;top:54px;width:44px;height:44px;border-radius:22px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 22px 38px -16px rgba(20,10,60,.45);overflow:hidden;opacity:0;pointer-events:none;z-index:4;transition:opacity .18s}
 .bell-pop.open{opacity:1;pointer-events:auto}
 .bell-pop-in{width:296px;padding:14px;display:flex;flex-direction:column;gap:8px;opacity:0;transform:translateY(-6px);transition:opacity .16s,transform .22s}
 .bell-pop.open .bell-pop-in{opacity:1;transform:none;transition:opacity .2s .1s,transform .26s .08s}
 .bell-head{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700}
-.bell-clear{border:0;background:none;color:var(--violet);font-size:12px;font-weight:600;cursor:pointer;padding:2px 6px}
+.bell-clear{border:0;background:none;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;padding:2px 6px}
 .bell-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:176px;overflow:auto}
 .bell-list li{background:var(--bg);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.45;display:flex;justify-content:space-between;gap:8px}
 .bell-list li span{color:var(--muted);font-size:11px;flex:none}
 .bell-empty{font-size:13px;color:var(--muted);text-align:center;padding:18px 0;margin:0}
 
 /* ---------- view switcher ---------- */
-.vs-stage{background:var(--stage-t);flex-direction:column;gap:14px;min-height:420px;align-items:center;justify-content:flex-start;padding-top:26px}
+.vs-stage{background:var(--stage-3);flex-direction:column;gap:14px;min-height:420px;align-items:center;justify-content:flex-start;padding-top:26px}
 .vs-shell{width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px}
 .vs-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .vs-top b{font-size:15px}
 .vs-seg{position:relative;display:inline-flex;background:var(--surface);padding:4px;border-radius:999px;isolation:isolate;box-shadow:0 0 0 1px var(--line)}
-.vs-seg .seg-ind{position:absolute;top:4px;bottom:4px;left:0;border-radius:999px;background:var(--violet);z-index:-1;pointer-events:none}
-.vs-seg button{border:0;background:none;padding:6px 13px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;gap:6px;transition:color .15s}
+.vs-seg .seg-ind{position:absolute;top:4px;bottom:4px;left:0;border-radius:999px;background:var(--accent);z-index:-1;pointer-events:none}
+.vs-seg button{border:0;background:none;padding:6px 13px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
 .vs-seg button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.vs-seg button.on{color:#fff}
+.vs-seg button.on{color:#fff;transition:color .15s}
 .vs-cards{position:relative;width:100%;height:282px}
 .vs-card{position:absolute;left:0;top:0;background:var(--surface);border-radius:20px;box-shadow:0 0 0 1px var(--line),0 8px 20px -12px rgba(20,10,60,.25);overflow:hidden;will-change:transform,width,height}
 .vs-thumb{position:absolute;left:10px;top:10px;border-radius:14px;display:grid;place-items:center;color:#fff;will-change:width,height,border-radius}
@@ -590,11 +595,11 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .vs-meta{position:absolute;left:12px;top:0;right:12px;display:flex;flex-direction:column;gap:2px;will-change:transform}
 .vs-meta b{font-size:14px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vs-meta span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vs-pill{position:absolute;right:12px;top:50%;transform:translateY(-50%) scale(.88);background:var(--bg);color:var(--violet);font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .22s,transform .28s}
+.vs-pill{position:absolute;right:12px;top:50%;transform:translateY(-50%) scale(.88);background:var(--bg);color:var(--accent);font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .22s,transform .28s}
 .vs-cards.list .vs-pill{opacity:1;transform:translateY(-50%) scale(1);transition:opacity .24s .1s,transform .3s .08s}
 
 /* ---------- theme toggle ---------- */
-.tt-stage{background:var(--stage-v);flex-direction:column;gap:16px}
+.tt-stage{background:var(--stage);flex-direction:column;gap:16px}
 .tt-preview{width:100%;max-width:340px;border-radius:24px;padding:20px 22px;background:#FFFFFF;color:#1C1840;box-shadow:0 0 0 1px rgba(28,24,64,.10);display:flex;flex-direction:column;gap:14px;transition:background .35s,color .35s,box-shadow .35s}
 .tt-preview.dark{background:#181433;color:#F2EFFF;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
 .tt-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -611,7 +616,7 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .tt-preview.dark .tt-bars span{background:rgba(132,112,255,.28)}
 
 /* ---------- swipe to delete ---------- */
-.sw-stage{background:var(--stage-p);flex-direction:column;gap:12px;min-height:420px;align-items:center;justify-content:center}
+.sw-stage{background:var(--stage-2);flex-direction:column;gap:12px;min-height:420px;align-items:center;justify-content:center}
 .sw-shell{width:100%;max-width:372px;display:flex;flex-direction:column;gap:10px}
 .sw-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 .sw-head-btns{display:flex;gap:6px}
@@ -621,7 +626,7 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .sw-slot{position:relative;margin-bottom:8px;border-radius:20px;will-change:height,margin-bottom,opacity}
 .sw-slot:last-child{margin-bottom:0}
 .sw-slot.collapsing{overflow:hidden}
-.sw-pill{position:absolute;right:0;top:0;bottom:0;width:54px;border-radius:20px;background:var(--pink);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;pointer-events:none;opacity:0;transform-origin:100% 50%;will-change:width,transform,opacity;transition:background .2s}
+.sw-pill{position:absolute;right:0;top:0;bottom:0;width:54px;border-radius:20px;background:var(--accent-2);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;pointer-events:none;opacity:0;transform-origin:100% 50%;will-change:width,transform,opacity;transition:background .2s}
 .sw-pill.armed{background:#E11D48}
 .sw-pill svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none;overflow:visible}
 .sw-lid{transform-origin:19px 6px}
@@ -636,33 +641,33 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .sw-right{display:flex;align-items:center;gap:6px;flex:none}
 .sw-time{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sw-del-btn{border:0;background:var(--bg);color:var(--muted);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:14px;line-height:1;transition:background .18s,color .18s}
-.sw-del-btn:hover{background:var(--stage-p);color:var(--pink)}
+.sw-del-btn:hover{background:var(--stage-2);color:var(--accent-2)}
 .sw-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;padding:0 2px}
 .sw-msg{font-size:12px;color:var(--muted);margin:0}
 .sw-undo{border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;cursor:pointer;transform-origin:100% 50%;will-change:transform}
 .sw-undo[hidden]{display:none}
 
 /* ---------- context menu ---------- */
-.cm-stage{background:var(--stage-v);display:block;place-items:normal;padding:24px;min-height:380px}
+.cm-stage{background:var(--stage);display:block;place-items:normal;padding:24px;min-height:380px}
 .cm-pad{position:relative;height:332px;border-radius:24px;background:var(--surface);box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;cursor:context-menu;overflow:hidden}
 .cm-hint{font-size:14px;color:var(--muted);max-width:28ch;margin:0}
-.cm-status{font-size:13px;font-weight:600;color:var(--violet);background:var(--stage-v);padding:5px 14px;border-radius:999px;min-height:1.6em}
+.cm-status{font-size:13px;font-weight:600;color:var(--accent);background:var(--stage);padding:5px 14px;border-radius:999px;min-height:1.6em}
 .cm-menu{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:20px;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 22px 44px -14px rgba(20,10,60,.45);overflow:hidden;opacity:0;pointer-events:none;z-index:5;transition:opacity .15s}
 .cm-menu.open{opacity:1;pointer-events:auto}
 .cm-in{position:relative;width:196px;padding:6px;display:flex;flex-direction:column;gap:2px;isolation:isolate;opacity:0;transition:opacity .14s}
 .cm-menu.open .cm-in{opacity:1;transition:opacity .18s .07s}
-.cm-hi{position:absolute;left:6px;right:6px;top:0;height:36px;border-radius:11px;background:var(--violet);z-index:-1;pointer-events:none;opacity:0;transition:opacity .14s}
+.cm-hi{position:absolute;left:6px;right:6px;top:0;height:36px;border-radius:11px;background:var(--accent);z-index:-1;pointer-events:none;opacity:0;transition:opacity .14s}
 .cm-in.hovering .cm-hi{opacity:1}
 .cm-item{border:0;background:none;text-align:left;padding:8px 12px;border-radius:11px;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:space-between;color:var(--ink);transition:color .12s}
 .cm-item.on{color:#fff}
-.cm-item.danger{color:var(--pink)}
+.cm-item.danger{color:var(--accent-2)}
 .cm-item.danger.on{color:#fff}
 .cm-item kbd{font-family:inherit;font-size:11px;opacity:.65}
 
 /* ---------- upload progress ---------- */
-.up-stage{background:var(--stage-t);flex-direction:column;gap:14px;min-height:360px}
+.up-stage{background:var(--stage-3);flex-direction:column;gap:14px;min-height:360px}
 .up-box{position:relative;width:300px;height:142px;border-radius:24px;background:var(--surface);box-shadow:0 0 0 1.5px var(--line),0 14px 28px -18px rgba(20,10,60,.35);overflow:hidden;display:grid;place-items:center;cursor:pointer;will-change:width,height,border-radius,transform}
-.up-box.dragging{box-shadow:0 0 0 2.5px var(--violet),0 18px 34px -16px rgba(107,78,255,.45)}
+.up-box.dragging{box-shadow:0 0 0 2.5px var(--accent),0 18px 34px -16px rgba(107,78,255,.45)}
 .up-layer{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center;transition:opacity .18s,transform .24s;pointer-events:none}
 .up-idle{opacity:1;transform:none}
 .up-box[data-state="busy"] .up-idle,.up-box[data-state="done"] .up-idle{opacity:0;transform:scale(.92)}
@@ -673,9 +678,9 @@ h1{font-stretch:70%;font-weight:800;font-size:clamp(52px,7.6vw,108px);line-heigh
 .up-ring{width:84px;height:84px;transform:rotate(-90deg)}
 .up-ring circle{fill:none;stroke-width:7;stroke-linecap:round}
 .up-track{stroke:var(--line)}
-.up-arc{stroke:var(--violet);stroke-dasharray:213.6;stroke-dashoffset:213.6}
-.up-pct{position:absolute;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--violet)}
-.up-done{opacity:0;transform:scale(.88);flex-direction:row;gap:10px;color:#fff;background:var(--teal)}
+.up-arc{stroke:var(--accent);stroke-dasharray:213.6;stroke-dashoffset:213.6}
+.up-pct{position:absolute;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+.up-done{opacity:0;transform:scale(.88);flex-direction:row;gap:10px;color:#fff;background:var(--ok)}
 .up-box[data-state="done"] .up-done{opacity:1;transform:none;transition:opacity .22s .1s,transform .3s .08s}
 .up-done svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .up-done b{font-size:15px;white-space:nowrap}
@@ -699,7 +704,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
   .step{font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
 }
 </style>
 </head>
@@ -719,7 +724,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 <div class="wrap">
   <header>
     <div class="brand">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M6 15c0-6.5 4.2-10 9.5-10S24 8 24 12.5c0 3-2.6 4.4-2.6 7.6S18.6 25 14 25 6 21.5 6 15z" fill="var(--violet)"/><circle cx="24.5" cy="22.5" r="3" fill="var(--pink)"/></svg>
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M6 15c0-6.5 4.2-10 9.5-10S24 8 24 12.5c0 3-2.6 4.4-2.6 7.6S18.6 25 14 25 6 21.5 6 15z" fill="var(--accent)"/><circle cx="24.5" cy="22.5" r="3" fill="var(--accent-2)"/></svg>
       ยืดหยุ่น
     </div>
     <div class="bounce">
@@ -737,7 +742,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
   <section class="hero">
     <div>
       <h1>ยืด หด<br>แล้วเด้งกลับ</h1>
-      <p class="lede">รวม UI 24 แบบที่เปลี่ยนรูปทรงด้วยแรงสปริง ทุกชิ้นยืดออกระหว่างทรานสิชันแล้วหดกลับเข้าที่ ลองกด ลาก และปัดดูได้ทุกชิ้น</p>
+      <p class="lede">รวม UI 31 แบบที่เปลี่ยนรูปทรงด้วยแรงสปริง ทุกชิ้นยืดออกระหว่างทรานสิชันแล้วหดกลับเข้าที่ ลองกด ลาก และปัดดูได้ทุกชิ้น</p>
       <nav class="index" aria-label="หมวด UI">
         <a href="#navigation">นำทาง</a>
         <a href="#controls">ปุ่มและฟอร์ม</a>
@@ -790,7 +795,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
     <div class="grid">
 <!-- component: tabs -->
       <article class="spec">
-        <div class="stage tab-stage" style="background:var(--stage-v)">
+        <div class="stage tab-stage" style="background:var(--stage)">
           <div class="tab-out" id="tabOut" aria-live="polite">มีอะไรใหม่วันนี้</div>
           <div class="seg tabs" id="tabs" role="tablist" aria-label="เมนูหลัก">
             <span class="seg-ind"></span>
@@ -807,7 +812,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: stepper -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-p)">
+        <div class="stage" style="background:var(--stage-2)">
           <div class="stepper">
             <div class="steps" id="steps">
               <div class="steps-rail"><div class="steps-fill" id="stepsFill"></div></div>
@@ -895,7 +900,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
     <div class="grid">
 <!-- component: send button -->
       <article class="spec">
-        <div class="stage send-stage" style="background:var(--stage-p)">
+        <div class="stage send-stage" style="background:var(--stage-2)">
           <button class="send" id="send">
             <span class="send-label">ส่งข้อความ</span>
             <svg class="spin" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="40 100"/></svg>
@@ -910,7 +915,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: toggles -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-t)">
+        <div class="stage" style="background:var(--stage-3)">
           <div class="setlist">
             <div class="setrow"><span id="lb1">โหมดมืด</span><button class="switch" role="switch" aria-labelledby="lb1"><span class="knob"></span></button></div>
             <div class="setrow"><span id="lb2">การแจ้งเตือน</span><button class="switch" role="switch" aria-labelledby="lb2"><span class="knob"></span></button></div>
@@ -924,7 +929,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: radio and checkbox -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-v)">
+        <div class="stage" style="background:var(--stage)">
           <div class="form-card">
             <div class="radios" id="radios" role="radiogroup" aria-labelledby="shipTitle">
               <div class="form-title" id="shipTitle">วิธีจัดส่ง</div>
@@ -947,7 +952,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: chips -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-p)">
+        <div class="stage" style="background:var(--stage-2)">
           <div class="col">
             <div class="chips" id="chips" role="group" aria-label="ตัวกรองร้านอาหาร">
               <button class="chip" aria-pressed="false"><span class="chip-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>เปิดอยู่</button>
@@ -967,7 +972,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: choice chips -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-t)">
+        <div class="stage" style="background:var(--stage-3)">
           <div class="col">
             <div class="cc-title" id="ccTitle">ระดับความหวาน</div>
             <div class="cchips" id="cchips" role="radiogroup" aria-labelledby="ccTitle">
@@ -988,7 +993,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: search -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-t)">
+        <div class="stage" style="background:var(--stage-3)">
           <div class="search-area">
             <div class="search" id="search">
               <button class="search-btn" aria-label="ค้นหา" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
@@ -1010,7 +1015,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: dropdown -->
       <article class="spec">
-        <div class="stage dd-stage" style="background:var(--stage-v)">
+        <div class="stage dd-stage" style="background:var(--stage)">
           <div class="dd" id="dd">
             <button class="dd-btn" id="ddBtn" aria-haspopup="listbox" aria-expanded="false"><span>เรียงตาม</span><b id="ddVal">ใหม่ล่าสุด</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             <span class="dd-ind" id="ddInd"></span>
@@ -1031,7 +1036,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: slider -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-v)">
+        <div class="stage" style="background:var(--stage)">
           <div class="vol">
             <div class="vol-head">
               <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
@@ -1052,7 +1057,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: quantity -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-p)">
+        <div class="stage" style="background:var(--stage-2)">
           <div class="qty-card">
             <div class="qty-item"><b>ข้าวมันไก่ไข่ต้ม</b><small>จานละ 60 บาท</small></div>
             <div class="qty" id="qty" role="group" aria-label="จำนวน">
@@ -1070,7 +1075,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: rating -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-t)">
+        <div class="stage" style="background:var(--stage-3)">
           <div class="col">
             <div class="rate" id="rate" role="radiogroup" aria-label="ให้คะแนนร้านนี้">
               <span class="rate-cap" id="rateCap"></span>
@@ -1090,7 +1095,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: goo menu -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-v)">
+        <div class="stage" style="background:var(--stage)">
           <div class="goo" id="goo">
             <button class="goo-item" aria-label="ถ่ายรูป" tabindex="-1" inert><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
             <button class="goo-item" aria-label="แชร์" tabindex="-1" inert><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg></button>
@@ -1106,7 +1111,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: add to cart -->
       <article class="spec wide">
-        <div class="stage shop-stage" style="background:var(--stage-t)">
+        <div class="stage shop-stage" style="background:var(--stage-3)">
           <div class="shop" id="shop">
             <div class="shop-head">
               <div><b>ร้านขนมป้าแดง</b><small id="shipNote">ส่งฟรีเมื่อซื้อครบ 200 บาท</small></div>
@@ -1164,7 +1169,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 <!-- /component: add to cart -->
 <!-- component: date picker -->
       <article class="spec wide">
-        <div class="stage dp-stage" style="background:var(--stage-p)">
+        <div class="stage dp-stage" style="background:var(--stage-2)">
           <div class="dp-wrap">
             <div class="dp" id="dp">
               <div class="seg dp-mode" id="dpMode" role="group" aria-label="แบบการเลือก">
@@ -1213,11 +1218,11 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
   <!-- ===================== OVERLAYS & CONTENT ===================== -->
   <section class="group" id="overlays">
-    <div class="group-head"><h2>ป๊อปอัปและเนื้อหา</h2><p>6 แบบ</p></div>
+    <div class="group-head"><h2>ป๊อปอัปและเนื้อหา</h2><p>13 แบบ</p></div>
     <div class="grid">
 <!-- component: modal -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-p)">
+        <div class="stage" style="background:var(--stage-2)">
           <div class="col">
             <div class="proj">
               <div class="proj-thumb" aria-hidden="true"><i style="height:30%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i></div>
@@ -1235,7 +1240,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: toast -->
       <article class="spec">
-        <div class="stage toast-stage" id="toastStage" style="background:var(--stage-t)">
+        <div class="stage toast-stage" id="toastStage" style="background:var(--stage-3)">
           <button class="btn-solid" id="toastBtn">แสดงการแจ้งเตือน</button>
           <div class="toasts" id="toasts"></div>
         </div>
@@ -1246,7 +1251,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: tooltip -->
       <article class="spec">
-        <div class="stage" style="background:var(--stage-v)">
+        <div class="stage" style="background:var(--stage)">
           <div class="col">
             <div class="tb-anchor" id="tbAnchor">
               <div class="tip" id="tip" aria-hidden="true"><span id="tipTx"></span></div>
@@ -1269,7 +1274,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: bottom sheet -->
       <article class="spec">
-        <div class="stage sheet-stage" style="background:var(--stage-p)">
+        <div class="stage sheet-stage" style="background:var(--stage-2)">
           <div class="sheet-frame" id="sheetFrame">
             <div class="photo" aria-hidden="true"><span class="sunc"></span><span class="hill h1"></span><span class="hill h2"></span></div>
             <div class="photo-meta"><b>ทริปน่านกับเพื่อนๆ</b><small>28 รูป อัปโหลดเมื่อวาน</small></div>
@@ -1296,7 +1301,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: fab -->
       <article class="spec">
-        <div class="stage fab-stage" id="fabStage" style="background:var(--stage-t)">
+        <div class="stage fab-stage" id="fabStage" style="background:var(--stage-3)">
           <ul class="notes" id="notes" aria-label="โน้ตของคุณ">
             <li>ซื้อนมกับไข่ก่อนกลับบ้าน</li>
             <li>ส่งสไลด์ให้ทีมก่อนบ่ายสาม</li>
@@ -1318,7 +1323,7 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 
 <!-- component: accordion -->
       <article class="spec">
-        <div class="stage acc-stage" style="background:var(--stage-v)">
+        <div class="stage acc-stage" style="background:var(--stage)">
           <div class="acc-wrap">
             <div class="seg" id="accMode" role="group" aria-label="การเปิดคำถาม">
               <span class="seg-ind"></span>
@@ -1571,76 +1576,182 @@ footer{padding:110px 0 56px;color:var(--muted);max-width:60ch;font-size:15px}
 <!-- /component: modal -->
 
 <script>
-const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const RM=matchMedia('(prefers-reduced-motion: reduce)');
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let bounce=1; // damping multiplier, set by the header control
+/* CORE START: stretchy-core.js, inlined verbatim (python scripts/add_core.py --inline assets/showcase.html keeps it in sync). Skip this block when reading; its API is in references/core-api.md */
+/* =====================================================================
+   stretchy-core.js  —  spring engine + stretch helpers, no dependencies.
+   Three ways to load it (python scripts/add_core.py):
+     • inline in a standalone page: assets/starter.html carries it (globals)
+     • ES module for React, Vue, Svelte: --module <dest.js> (writes dest.d.ts too)
+     • one global, window.Stretchy, for existing sites and CMS: --script <dest.js>
+   Loading it touches no DOM, so it is safe to import on a server.
+   API summary: references/core-api.md.
+   ===================================================================== */
 
-/* ---------- one spring to rule them all ---------- */
-class Spring{
-  constructor(x,o={}){
-    this.x=x;this.v=0;this.t=x;this.k=o.k??220;this.c=o.c??18;this.eps=o.eps??0.05;
-    this.cb=o.onUpdate||(()=>{});this.rest=o.onRest||null;this.raf=0;this.tick=this.tick.bind(this);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const RM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)')
+  : { matches: true };            // no DOM (server render): nothing animates
+
+/* Global damping multiplier, read on every tick, so changing it retunes running animations.
+   Above 1 is calmer, below 1 bouncier: soft 1.8, bouncy 1, stretchy 0.5. */
+const DAMPING_PRESETS = { soft: 1.8, bouncy: 1, stretchy: 0.5 };
+let dampingScale = 1;
+function setDampingScale(x) { dampingScale = typeof x === 'string' ? (DAMPING_PRESETS[x] ?? 1) : x; }
+const setBounce = setDampingScale;   // v1 name, same meaning (1.8 soft … 0.5 stretchy)
+
+/* ---------------------------------------------------------------------
+   Spring: damped oscillator, semi-implicit Euler, 8 substeps per frame.
+   new Spring(x0, {k, c, eps, name, onUpdate(x, v), onRest()})
+     .to(t, {k, c})  retarget, keeps velocity (interruptible)
+     .set(x)         jump, no animation
+     .drag(x, v)     follow a pointer, recording velocity
+     .kick(v)        add an impulse (wobble feedback)
+     .stop()         halt where it is, keeping x, v and target (teardown)
+   x is in whatever unit you like (px, 0..1, degrees). It rests when it is
+   within eps of the target and slower than 20 × eps per second. Pick eps to
+   match: 0.05 for px springs that only draw, ~0.5 for px springs whose onRest
+   triggers logic, 0.001 for 0..1 springs. `name` labels it in test reports.
+   --------------------------------------------------------------------- */
+class Spring {
+  constructor(x, o = {}) {
+    this.x = x; this.v = 0; this.t = x;
+    this.k = o.k ?? 220; this.c = o.c ?? 18; this.eps = o.eps ?? 0.05; this.name = o.name || '';
+    this.cb = o.onUpdate || (() => {}); this.rest = o.onRest || null;
+    this.raf = 0; this.rec = null; this.tick = this.tick.bind(this);
   }
-  to(t,o){
-    if(o){if(o.k)this.k=o.k;if(o.c)this.c=o.c;}
-    this.t=t;
-    if(RM.matches){cancelAnimationFrame(this.raf);this.raf=0;this.x=t;this.v=0;this.cb(t,0);this.rest&&this.rest();return this;}
-    if(!this.raf){this.last=performance.now();this.raf=requestAnimationFrame(this.tick);}
+  to(t, o) {
+    if (o) { if (o.k) this.k = o.k; if (o.c) this.c = o.c; }
+    this.t = t;
+    if (RM.matches) {             // reduced motion: snap, but still fire onRest
+      cancelAnimationFrame(this.raf); this.raf = 0;
+      this.x = t; this.v = 0; this.cb(t, 0); this.rest && this.rest(); return this;
+    }
+    if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); Spring.trace(this, 'start'); }
+    else if (this.rec) { this.rec.to = t; this.rec.re++; }
     return this;
   }
-  set(x){cancelAnimationFrame(this.raf);this.raf=0;this.x=this.t=x;this.v=0;this.cb(x,0);}
-  drag(x,v){cancelAnimationFrame(this.raf);this.raf=0;this.x=this.t=x;this.v=v;this.cb(x,v);}
-  kick(v){if(RM.matches)return;this.v+=v;this.to(this.t);}
-  tick(now){
-    const dt=Math.max(0,Math.min((now-this.last)/1000,1/30));this.last=now;
-    const n=8,h=dt/n,c=this.c*bounce;
-    for(let i=0;i<n;i++){const a=-this.k*(this.x-this.t)-c*this.v;this.v+=a*h;this.x+=this.v*h;}
-    if(Math.abs(this.v)<this.eps&&Math.abs(this.x-this.t)<this.eps){this.x=this.t;this.v=0;this.raf=0;this.cb(this.x,0);this.rest&&this.rest();return;}
-    this.cb(this.x,this.v);
-    this.raf=requestAnimationFrame(this.tick);
+  set(x) { cancelAnimationFrame(this.raf); this.raf = 0; Spring.trace(this, 'set'); this.x = this.t = x; this.v = 0; this.cb(x, 0); }
+  drag(x, v) { cancelAnimationFrame(this.raf); this.raf = 0; Spring.trace(this, 'drag'); this.x = this.t = x; this.v = v; this.cb(x, v); }
+  stop() { cancelAnimationFrame(this.raf); this.raf = 0; Spring.trace(this, 'stop'); }
+  kick(v) { if (RM.matches) return; this.v += v; this.to(this.t); }
+  tick(now) {
+    const dt = Math.max(0, Math.min((now - this.last) / 1000, 1 / 30)); this.last = now;
+    const n = 8, h = dt / n, c = this.c * dampingScale;
+    for (let i = 0; i < n; i++) {
+      const a = -this.k * (this.x - this.t) - c * this.v;
+      this.v += a * h; this.x += this.v * h;
+    }
+    const r = this.rec;
+    if (r) {
+      if (this.x < r.min) r.min = this.x; if (this.x > r.max) r.max = this.x;
+      const span = Math.abs(r.to - r.from) || 1;
+      if (!r.near && Math.abs(this.x - this.t) < span * .01 && Math.abs(this.v) < span * .1) r.near = performance.now();
+    }
+    if (Math.abs(this.x - this.t) < this.eps && Math.abs(this.v) < this.eps * 20) {   // the last snap is under eps: invisible
+      this.x = this.t; this.v = 0; this.raf = 0; Spring.trace(this, 'rest');
+      this.cb(this.x, 0); this.rest && this.rest(); return;
+    }
+    this.cb(this.x, this.v);
+    this.raf = requestAnimationFrame(this.tick);
+  }
+  /* Test hook, off unless a page sets globalThis.__stretchyTrace = [] before this script runs:
+     then every move appends { name, k, c, from, to, min, max, ms, look, lag, eps, scale, re, hasRest, end },
+     and globalThis.__stretchyLive holds the springs still moving (scripts/check_page.py reads both).
+     ms: start to rest. look: start to looking settled (within 1 % of the move). lag: look to rest.
+     re: how many times it was retargeted on the way. */
+  static trace(s, ev) {
+    const log = globalThis.__stretchyTrace; if (!Array.isArray(log)) return;
+    const live = globalThis.__stretchyLive || (globalThis.__stretchyLive = new Set());
+    const now = performance.now();
+    if (ev === 'start') {
+      s.rec = { from: s.x, to: s.t, min: s.x, max: s.x, t0: now, near: 0, re: 0 }; live.add(s); return;
+    }
+    const r = s.rec; if (!r) return; s.rec = null; live.delete(s);
+    const f = x => Math.round(x * 100) / 100;
+    log.push({ name: s.name, k: s.k, c: s.c, from: f(r.from), to: f(r.to), min: f(r.min), max: f(r.max),
+               ms: Math.round(now - r.t0), look: Math.round((r.near || now) - r.t0), lag: r.near ? Math.round(now - r.near) : 0,
+               eps: s.eps, scale: dampingScale, re: r.re, hasRest: !!s.rest, end: ev });
+    if (log.length > 5000) log.splice(0, 1000);
   }
 }
 
-/* two edges, leading one stiff, trailing one soft = stretch */
-function edgePair(draw,o={}){
-  const fast=o.fast||{k:420,c:30},slow=o.slow||{k:150,c:18};
-  let L=0,R=0;
-  const l=new Spring(0,{onUpdate:x=>{L=x;draw(L,R)}});
-  const r=new Spring(0,{onUpdate:x=>{R=x;draw(L,R)}});
-  return{
-    set(a,b){l.set(a);r.set(b)},
-    to(a,b){if(a>=l.t){r.to(b,fast);l.to(a,slow)}else{l.to(a,fast);r.to(b,slow)}}
+if (Array.isArray(globalThis.__stretchyTrace) && !globalThis.__stretchyLive) globalThis.__stretchyLive = new Set();   // test hook
+
+/* ---------------------------------------------------------------------
+   edgePair: two springs for the two edges of something that travels
+   between slots. The edge facing the direction of travel is stiff, the
+   other soft, so the shape stretches on the way and contracts on arrival.
+   draw(L, R) receives both edges (left/right or top/bottom).
+   Returns { set(a, b), to(a, b), stop() }.
+   --------------------------------------------------------------------- */
+function edgePair(draw, o = {}) {
+  const fast = o.fast || { k: 420, c: 30 }, slow = o.slow || { k: 150, c: 18 }, n = o.name || 'edge pair';
+  let L = 0, R = 0;
+  const l = new Spring(0, { name: n + ' start edge', onUpdate: x => { L = x; draw(L, R); } });
+  const r = new Spring(0, { name: n + ' end edge', onUpdate: x => { R = x; draw(L, R); } });
+  return {
+    set(a, b) { l.set(a); r.set(b); },
+    to(a, b) {
+      if (a >= l.t) { r.to(b, fast); l.to(a, slow); }   // moving right/down: R leads
+      else { l.to(a, fast); r.to(b, slow); }            // moving left/up: L leads
+    },
+    stop() { l.stop(); r.stop(); }
   };
 }
 
-const resyncs=[];const onResync=f=>resyncs.push(f);
-const resyncAll=()=>resyncs.forEach(f=>f());
-addEventListener('resize',resyncAll);
-if(document.fonts)document.fonts.ready.then(resyncAll);
+/* ---------------------------------------------------------------------
+   Resync registry: re-measure after fonts load and on resize.
+   onResync(f) returns a function that unregisters f.
+   --------------------------------------------------------------------- */
+const resyncs = [];
+const onResync = f => { resyncs.push(f); return () => { const i = resyncs.indexOf(f); if (i >= 0) resyncs.splice(i, 1); }; };
+const resyncAll = () => [...resyncs].forEach(f => f());
+if (typeof addEventListener === 'function') addEventListener('resize', resyncAll);
+if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then(resyncAll);
 
-function makeSegmented(root,{attr='aria-pressed',initial=0,onChange}={}){
-  const btns=$$('[data-seg]',root),ind=$('.seg-ind',root);let cur=-1,lit=-1,tgt=[0,0];
-  /* .on (light label) only once the indicator covers the button, or the label vanishes on the light track */
-  const light=i=>{lit=i;btns.forEach((b,j)=>b.classList.toggle('on',j===i))};
-  const ep=edgePair((L,R)=>{ind.style.transform=`translateX(${L}px)`;ind.style.width=Math.max(0,R-L)+'px';
-    if(lit!==cur&&L<=tgt[0]+2&&R>=tgt[1]-2)light(cur)});
-  const pos=i=>[btns[i].offsetLeft,btns[i].offsetLeft+btns[i].offsetWidth];
-  function select(i,anim=true,notify=true){
-    if(i===cur)return;cur=i;
-    btns.forEach((b,j)=>{b.setAttribute(attr,String(j===i));if(attr==='aria-selected')b.tabIndex=j===i?0:-1});
-    light(-1);tgt=pos(i);
-    const[a,b]=tgt;anim?ep.to(a,b):ep.set(a,b);
-    if(notify&&onChange)onChange(i,btns[i]);
+/* ---------------------------------------------------------------------
+   makeSegmented: segmented control / tab bar with a worm indicator.
+   Markup: <div class="seg"><span class="seg-ind"></span><button data-seg>…</button>…</div>
+   The root must be position:relative; the indicator absolute, left:0.
+   Returns { select(i, anim, notify), index, destroy() }.
+   destroy() removes the listeners and stops the indicator where it is.
+   --------------------------------------------------------------------- */
+function makeSegmented(root, { attr = 'aria-pressed', initial = 0, onChange } = {}) {
+  const btns = $$('[data-seg]', root), ind = $('.seg-ind', root); let cur = -1, box = [];
+  const ac = new AbortController(), sig = { signal: ac.signal };   // destroy() removes every listener
+  /* The selected look (.on, a light label) arrives with the indicator and leaves with it: on the first
+     frame the indicator covers the button, off the first frame the button's centre is uncovered.
+     Switched at click instead, a light label sits on the light track while the worm is on its way
+     (arriving) or after it has left (departing). Give `.on` the colour transition, not the button. */
+  const lit = new Set();
+  const measure = () => { box = btns.map(b => [b.offsetLeft, b.offsetLeft + b.offsetWidth]); };
+  const ep = edgePair((L, R) => {
+    ind.style.transform = `translateX(${L}px)`; ind.style.width = Math.max(0, R - L) + 'px';
+    for (const j of lit) {
+      const m = (box[j][0] + box[j][1]) / 2;
+      if (j !== cur && (L > m || R < m)) { btns[j].classList.remove('on'); lit.delete(j); }
+    }
+    if (cur >= 0 && !lit.has(cur) && L <= box[cur][0] + 2 && R >= box[cur][1] - 2) { btns[cur].classList.add('on'); lit.add(cur); }
+  }, { name: 'segmented' });
+  function select(i, anim = true, notify = true) {
+    if (i === cur) return; cur = i; measure();
+    btns.forEach((b, j) => {
+      b.setAttribute(attr, String(j === i));
+      if (attr === 'aria-selected') b.tabIndex = j === i ? 0 : -1;
+    });
+    const [a, b] = box[i]; anim ? ep.to(a, b) : ep.set(a, b);
+    if (notify && onChange) onChange(i, btns[i]);
   }
-  btns.forEach((b,i)=>b.addEventListener('click',()=>select(i)));
-  root.addEventListener('keydown',e=>{
-    const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;
-    e.preventDefault();const n=(cur+d+btns.length)%btns.length;select(n);btns[n].focus();
-  });
-  select(initial,false,false);
-  onResync(()=>{tgt=pos(cur);ep.set(tgt[0],tgt[1])});
-  return{select,get index(){return cur}};
+  btns.forEach((b, i) => b.addEventListener('click', () => select(i), sig));
+  root.addEventListener('keydown', e => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+    e.preventDefault(); const n = (cur + d + btns.length) % btns.length; select(n); btns[n].focus();
+  }, sig);
+  select(initial, false, false);
+  const off = onResync(() => { measure(); ep.set(box[cur][0], box[cur][1]); });
+  return { select, get index() { return cur; }, destroy() { ac.abort(); off(); ep.stop(); } };
 }
 
 /* ---------------------------------------------------------------------
@@ -1656,15 +1767,23 @@ function makeSegmented(root,{attr='aria-pressed',initial=0,onChange}={}){
      <div class="acc-item"> <button class="acc-btn" aria-controls>…</button>
        <div class="acc-panel"><div class="acc-in">…</div></div> </div>
    A chevron is any [data-acc-chev] or svg inside the header.
+   Closed panels stay searchable with find-in-page: a panel is inert only
+   while it closes; once closed, <details> hides it natively and button
+   markup gets hidden="until-found", which a search hit opens (beforematch).
    Options: single (one open at a time; default true, or false for details
    without a name), initial (index or array), gap (px each opened card
    moves away from its neighbours, 0 = off), squash (pushed-card squash),
    onChange(openIndexes).
+   Returns { open(i), close(i), toggle(i), openIndexes, single, destroy() }.
+   destroy() removes the listeners and stops the springs, leaving the
+   current inline styles in place: call it when a framework unmounts the
+   container.
    --------------------------------------------------------------------- */
 function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onChange } = {}) {
   const items = $$(':scope > details, :scope > .acc-item', root);
   const isDet = items[0] && items[0].tagName === 'DETAILS';
   if (single === undefined) single = !isDet || items.some(d => d.hasAttribute('name'));
+  const ac = new AbortController(), sig = { signal: ac.signal };   // destroy() removes every listener
   const st = items.map((item, i) => {
     let header, panel, inner;
     if (item.tagName === 'DETAILS') {
@@ -1687,10 +1806,10 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
     const s = { item, header, panel, inner, chev, open: false, det: item.tagName === 'DETAILS', expect: item.open };
     let rot = 0, pop = 0;
     const drawChev = () => { if (chev) chev.style.transform = `rotate(${rot}deg) scale(${1 + pop * .22},${1 - pop * .22})`; };
-    s.h = new Spring(0, { k: 210, c: 14, eps: .5,
+    s.h = new Spring(0, { k: 210, c: 14, eps: .5, name: 'accordion height',
       onUpdate: (h, v) => {
         // A closing panel lands on a floor at 0 instead of ringing back open
-        // (any global bounce can make the closing spring underdamped).
+        // (any global damping scale below 1 can make the closing spring underdamped).
         if (!s.open && h <= 0 && v < 0) { s.h.x = 0; s.h.v = 0; h = v = 0; }
         panel.style.height = Math.max(0, h) + 'px';
         inner.style.transform = `translateY(${clamp(-v * .012, -10, 10)}px)`;
@@ -1699,16 +1818,23 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
       onRest: () => {                       // re-check: also fires after an open, or a close that was interrupted
         if (s.open) return;
         panel.style.height = '0px';
-        if (s.det && item.open) detOpen(s, false);
+        if (s.det) { if (item.open) detOpen(s, false); }
+        else panel.setAttribute('hidden', 'until-found');
+        panel.inert = false;                // closed and hidden, but still found by find-in-page
       } });
-    s.sep = new Spring(0, { k: 260, c: 18, eps: .001, onUpdate: x => {
+    s.sep = new Spring(0, { k: 260, c: 18, eps: .001, name: 'accordion gap', onUpdate: x => {
       if (!gap) return;
       item.style.marginTop = i > 0 ? x * gap + 'px' : '';
       item.style.marginBottom = i < items.length - 1 ? x * gap + 'px' : '';
     } });
-    s.rot = new Spring(0, { k: 300, c: 15, eps: .1, onUpdate: x => { rot = x; drawChev(); } });
-    s.pop = new Spring(0, { k: 420, c: 14, eps: .001, onUpdate: x => { pop = x; drawChev(); } });
-    panel.inert = true; if (!s.det) header.setAttribute('aria-expanded', 'false');
+    s.rot = new Spring(0, { k: 300, c: 15, eps: .1, name: 'accordion chevron', onUpdate: x => { rot = x; drawChev(); } });
+    s.pop = new Spring(0, { k: 420, c: 14, eps: .001, name: 'accordion chevron pop', onUpdate: x => { pop = x; drawChev(); } });
+    if (!s.det) {
+      header.setAttribute('aria-expanded', 'false');
+      panel.setAttribute('hidden', 'until-found');
+      panel.addEventListener('beforematch', () => toggle(i, true), sig);   // a search hit opens it
+    }
+    if (squash) item.style.transformOrigin = '50% 0';                    // once, not per frame
     return s;
   });
 
@@ -1721,8 +1847,8 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
     let v = 0;
     st.forEach(s => {
       const y = clamp(v / 30000, -.04, .04);
-      s.item.style.transformOrigin = '50% 0';
-      s.item.style.transform = Math.abs(y) < .001 ? '' : `scale(${1 + y * .5},${1 - y})`;
+      const t = Math.abs(y) < .001 ? '' : `scale(${1 + y * .5},${1 - y})`;
+      if (t !== s.pushT) { s.pushT = t; s.item.style.transform = t; }   // write only when it changes
       v += s.h.v;
     });
   }
@@ -1732,13 +1858,14 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
     s.open = on;                                                   // state first: under reduced motion
     s.item.classList.toggle('open', on);                           // to() calls onRest synchronously
     if (!s.det) s.header.setAttribute('aria-expanded', String(on));
-    s.panel.inert = !on;
     if (on) {
+      s.panel.inert = false; s.panel.removeAttribute('hidden');
       if (s.det && !s.item.open) detOpen(s, true);                 // render the content before measuring
       const H = s.inner.offsetHeight;
       anim ? s.h.to(H, { k: 210, c: 14 }) : s.h.set(H);            // underdamped: visible overshoot
     } else {
-      anim ? s.h.to(0, { k: 260, c: 30 }) : (s.h.set(0), s.h.rest());  // ζ≈.93: no ringing back open at bounce .5
+      s.panel.inert = true;                                        // no focus into a closing panel
+      anim ? s.h.to(0, { k: 260, c: 30 }) : (s.h.set(0), s.h.rest());  // ζ≈.93: no ringing back open at scale .5
     }
     anim ? s.sep.to(on ? 1 : 0) : s.sep.set(on ? 1 : 0);
     anim ? s.rot.to(on ? 180 : 0) : s.rot.set(on ? 180 : 0);
@@ -1752,18 +1879,18 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
   }
 
   st.forEach((s, i) => {
-    s.header.addEventListener('click', e => { e.preventDefault(); toggle(i); });
+    s.header.addEventListener('click', e => { e.preventDefault(); toggle(i); }, sig);
     if (s.det) s.item.addEventListener('toggle', () => {        // find-in-page, #hash, other scripts
       if (s.item.open === s.expect) return;                      // our own change, possibly already superseded
       s.expect = s.item.open; toggle(i, s.item.open, s.item.open);
-    });
+    }, sig);
   });
   root.addEventListener('keydown', e => {
     const i = st.findIndex(s => s.header === e.target); if (i < 0) return;
     const n = st.length, to = { ArrowDown: (i + 1) % n, ArrowUp: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault(); st[to].header.focus();
-  });
+  }, sig);
 
   /* Re-measure open panels when their content or width changes. */
   const remeasure = () => st.forEach(s => {
@@ -1771,8 +1898,9 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
     const H = s.inner.offsetHeight; if (Math.abs(H - s.h.t) < 1) return;
     s.h.raf ? s.h.to(H) : s.h.set(H);
   });
-  if (window.ResizeObserver) { const ro = new ResizeObserver(remeasure); st.forEach(s => ro.observe(s.inner)); }
-  onResync(remeasure);
+  let ro = null, off = () => {};
+  if (window.ResizeObserver) { ro = new ResizeObserver(remeasure); st.forEach(s => ro.observe(s.inner)); }
+  else off = onResync(remeasure);          // the observer already covers resize and late fonts
 
   const init = new Set([].concat(initial));
   st.forEach((s, i) => { if (init.has(i) || (s.det && s.item.open)) { if (s.det) detOpen(s, false); init.add(i); } });
@@ -1782,12 +1910,107 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
     open: i => toggle(i, true), close: i => toggle(i, false), toggle: i => toggle(i),
     get openIndexes() { return openIndexes(); },
     get single() { return single; },
-    set single(x) { single = x; if (x) openIndexes().slice(1).forEach(i => setOpen(i, false)); }
+    set single(x) { single = x; if (x) openIndexes().slice(1).forEach(i => setOpen(i, false)); },
+    destroy() { ac.abort(); if (ro) ro.disconnect(); off(); st.forEach(s => [s.h, s.sep, s.rot, s.pop].forEach(x => x.stop())); }
   };
 }
 
+/* ---------------------------------------------------------------------
+   Deformation helpers
+   --------------------------------------------------------------------- */
+
+/* Volume preservation: when width changes with velocity v (px/s), return a
+   scale for the other axis. Keep lo/hi tight (≈0.93..1.07) for controls. */
+const volumeScale = (v, k = 9000, lo = 0.93, hi = 1.07) => clamp(1 - v / k, lo, hi);
+
+/* Stretch along a direction of travel. Returns a transform fragment that
+   lengthens along (vx, vy) and thins across it while keeping content upright. */
+function alongVelocity(vx, vy, { max = 0.35, div = 3400, thin = 0.45 } = {}) {
+  const sp = Math.hypot(vx, vy); if (sp < 40) return '';
+  const a = Math.atan2(vy, vx) * 180 / Math.PI, s = Math.min(max, sp / div);
+  return `rotate(${a}deg) scale(${1 + s},${1 - s * thin}) rotate(${-a}deg)`;
+}
+
+/* Bulging edges for big moving surfaces (draw the surface as an SVG path).
+   b = edgeBulge(v): the middle lags behind the direction of motion. */
+const edgeBulge = (v, k = 0.05, max = 56) => clamp(-v * k, -max, max);
+/* Surface anchored left, moving right edge (sidebar). */
+const rightEdgePath = (w, h, b) => `M0 0H${w}Q${w + b} ${h / 2} ${w} ${h}H0Z`;
+/* Surface anchored bottom, moving top edge with rounded corners (sheet).
+   `extra` extends below so an upward overshoot never shows a gap. */
+const topEdgePath = (w, h, r, b, extra = 60) =>
+  `M0 ${r}Q0 0 ${r} 0Q${w / 2} ${b} ${w - r} 0Q${w} 0 ${w} ${r}V${h + extra}H0Z`;
+
+/* ---------------------------------------------------------------------
+   flipReorder: animate a list reorder with springs that keep velocity,
+   stretching items vertically while they move.
+   els: the items; mutate(): reorders the DOM.
+   --------------------------------------------------------------------- */
+function flipReorder(els, mutate) {
+  const first = els.map(e => e.getBoundingClientRect().top);
+  mutate();
+  const last = els.map(e => e.getBoundingClientRect().top);          // read all, then write all: one reflow
+  els.forEach((e, i) => {
+    if (!e._flip) e._flip = new Spring(0, { k: 230, c: 20, name: 'flip reorder', onUpdate: (y, v) => {
+      e.style.transform = `translateY(${y}px) scale(${1 - Math.min(.05, Math.abs(v) / 14000)},${1 + Math.min(.14, Math.abs(v) / 5000)})`;
+    } });
+    e._flip.drag(e._flip.x + first[i] - last[i], e._flip.v); e._flip.to(0);
+  });
+}
+
+/* ---------------------------------------------------------------------
+   throwTo: lift a clone of `fromEl` off the page, shrink it into a round
+   chip and throw it along an arc into `toEl` (add-to-cart, save-to-folder,
+   send-to-inbox…). Time-based so the arc is predictable; stretch comes from
+   the frame-to-frame velocity. `container` must be position:relative and
+   contain both elements. The clone is hidden from assistive tech.
+   --------------------------------------------------------------------- */
+function throwTo({ container, fromEl, toEl, background = 'transparent', duration = 800,
+                   arc = 90, endSize = 30, startRadius = 20, pad = 20, onArrive = () => {} }) {
+  if (RM.matches) { onArrive(); return; }
+  const easeIO = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const sr = container.getBoundingClientRect(), a = fromEl.getBoundingClientRect(), c = toEl.getBoundingClientRect();
+  const x0 = a.left + a.width / 2 - sr.left, y0 = a.top + a.height / 2 - sr.top;
+  const x1 = c.left + c.width / 2 - sr.left, y1 = c.top + c.height / 2 - sr.top;
+  const w0 = a.width + pad, h0 = a.height + pad;
+  const cx = x0 + (x1 - x0) * .35, cy = Math.min(y0, y1) - arc, t0 = performance.now();
+  const el = document.createElement('div');
+  Object.assign(el.style, {
+    position: 'absolute', left: 0, top: 0, zIndex: 5, display: 'grid', placeItems: 'center',
+    overflow: 'hidden', pointerEvents: 'none', background, borderRadius: startRadius + 'px',
+    boxShadow: '0 16px 30px -12px rgba(20,10,60,.5)', transition: 'opacity .16s'
+  });
+  el.setAttribute('aria-hidden', 'true'); el.inert = true;            // a moving picture, not content
+  const clone = fromEl.cloneNode(true); clone.removeAttribute('style'); clone.removeAttribute('id');
+  Object.assign(clone.style, { width: '84%', height: '84%' });
+  el.appendChild(clone); container.appendChild(el);
+  let px = x0, py = y0, pt = t0, st = 0, ang = 0;
+  (function frame(now) {
+    const t = clamp((now - t0) / duration, 0, 1);
+    const lift = Math.sin(clamp(t / .14, 0, 1) * Math.PI / 2) * (1 - clamp((t - .14) / .3, 0, 1));
+    const u = easeIO(clamp((t - .1) / .9, 0, 1)), s = easeOut(clamp((t - .08) / .72, 0, 1));
+    const bx = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * cx + u * u * x1;
+    const by = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * cy + u * u * y1 - lift * 12;
+    const dt = Math.max(1, now - pt), vx = (bx - px) / dt * 1000, vy = (by - py) / dt * 1000;
+    px = bx; py = by; pt = now;
+    const sp = Math.hypot(vx, vy);
+    st = st * .7 + Math.min(.34, sp / 3400) * .3; if (sp > 40) ang = Math.atan2(vy, vx) * 180 / Math.PI;
+    const sc = 1 + lift * .08;
+    el.style.width = lerp(w0, endSize, s) + 'px'; el.style.height = lerp(h0, endSize, s) + 'px';
+    el.style.borderRadius = lerp(startRadius, endSize / 2, s) + 'px';
+    el.style.transform = `translate(${bx}px,${by}px) translate(-50%,-50%) rotate(${ang}deg) scale(${(1 + st) * sc},${(1 - st * .45) * sc}) rotate(${-ang}deg)`;
+    if (t < 1) requestAnimationFrame(frame);
+    else { el.style.opacity = 0; el.style.transform += ' scale(.4)'; setTimeout(() => el.remove(), 180); onArrive(); }
+  })(t0);
+}
+
+/* Restart a CSS keyframe animation (e.g. a ring pulse on arrival). */
+function replayClass(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+/* CORE END */
+
 /* ---------- header: bounciness ---------- */
-makeSegmented($('#bounceSeg'),{initial:1,onChange:i=>{bounce=[1.8,1,0.5][i]}});
+makeSegmented($('#bounceSeg'),{initial:1,onChange:i=>setDampingScale(['soft','bouncy','stretchy'][i])});
 
 /* ---------- hero island ---------- */
 const island=$('#island'),phone=$('#phone'),panes=$$('.pane',island);
@@ -1938,7 +2161,7 @@ onResync(()=>{cx.set(-idx*step());const[a,b]=dotPos(idx);wormEp.set(a,b)});
 /* ---------- send button ---------- */
 const send=$('#send'),sendStatus=$('#sendStatus'),SEND_W=200;
 const sendW=new Spring(SEND_W,{k:260,c:17,onUpdate:(w,v)=>{
-  send.style.width=w+'px';
+  send.style.width=Math.max(24,w)+'px';   /* at the stretchy setting the shrink overshoots past 0 */
   send.style.transform=`scaleY(${clamp(1-v/6000,.86,1.2)})`;
 }});
 let sending=false;
@@ -2004,15 +2227,18 @@ chipEls.forEach(c=>{
    shrinks by the same amount, so every chip keeps its width: nothing reflows, the blob's target
    stands still, and the blob is aimed once per selection. The slow trailing edge overshoots back
    inside the chip after landing, so the first frame the blob covers the chip turns the chip itself
-   violet (.cc-on): the rebound then merges into it instead of uncovering a white sliver. */
+   violet (.cc-on): the rebound then merges into it instead of uncovering a white sliver. The old chip
+   keeps .cc-on until the blob uncovers its centre, so its white label never sits on a white chip. */
 const ccG=$('#cchips'),ccBlob=$('#ccBlob'),ccEls=$$('.cchip',ccG),ccMsg=$('#ccMsg');
 const CC_KCAL=[90,125,160,230,270],CC_PAD=29,ccBox={L:0,R:0,T:0,B:0},ccT={L:0,R:0,T:0,B:0};
-let ccCur=-1,ccOn=false;
+let ccCur=-1;const ccLit=new Map();  /* chip index -> its box, for every chip wearing .cc-on */
 function ccDraw(){
   const w=Math.max(10,ccBox.R-ccBox.L),h=Math.max(10,ccBox.B-ccBox.T);
   ccBlob.style.width=w+'px';ccBlob.style.height=h+'px';ccBlob.style.borderRadius=Math.min(w,h)/2+'px';
   ccBlob.style.transform=`translate(${ccBox.L}px,${ccBox.T}px)`;
-  if(!ccOn&&ccCur>=0&&ccBox.L<=ccT.L+3&&ccBox.R>=ccT.R-3&&ccBox.T<=ccT.T+3&&ccBox.B>=ccT.B-3){ccOn=true;ccEls[ccCur].classList.add('cc-on')}
+  for(const[j,b]of ccLit){const mx=(b.L+b.R)/2,my=(b.T+b.B)/2;
+    if(j!==ccCur&&(ccBox.L>mx||ccBox.R<mx||ccBox.T>my||ccBox.B<my)){ccEls[j].classList.remove('cc-on');ccLit.delete(j)}}
+  if(ccCur>=0&&!ccLit.has(ccCur)&&ccBox.L<=ccT.L+3&&ccBox.R>=ccT.R-3&&ccBox.T<=ccT.T+3&&ccBox.B>=ccT.B-3){ccLit.set(ccCur,{...ccT});ccEls[ccCur].classList.add('cc-on')}
 }
 const ccX=edgePair((L,R)=>{ccBox.L=L;ccBox.R=R;ccDraw()},{fast:{k:460,c:31},slow:{k:170,c:19}});
 const ccY=edgePair((T,B)=>{ccBox.T=T;ccBox.B=B;ccDraw()},{fast:{k:460,c:31},slow:{k:210,c:22}});
@@ -2032,8 +2258,8 @@ const ccIcs=ccEls.map(c=>{
 });
 function ccSelect(i,anim=true){
   if(i===ccCur)return;
-  const prev=ccCur;ccCur=i;ccOn=false;
-  ccEls.forEach((c,j)=>{c.setAttribute('aria-checked',String(j===i));c.tabIndex=j===i?0:-1;c.classList.remove('cc-on')});
+  const prev=ccCur;ccCur=i;
+  ccEls.forEach((c,j)=>{c.setAttribute('aria-checked',String(j===i));c.tabIndex=j===i?0:-1});
   const m=anim?'to':'set';if(prev>=0)ccIcs[prev][m](0);ccIcs[i][m](20);
   ccPlace(anim?'to':'set');
   if(anim)ccMsg.textContent=`ชาไทยเย็น ${ccEls[i].textContent.trim()} ประมาณ ${CC_KCAL[i]} กิโลแคลอรี`;

@@ -1,51 +1,58 @@
 #!/usr/bin/env python3
 """
-Smoke-test a stretchy UI page in headless Chromium and capture animation frames.
+Smoke-test a stretchy UI page in a headless browser and capture its motion frame by frame.
 
 Usage:
-  python check_page.py PAGE.html|URL [--out DIR] [--frames "CLICK_SELECTOR[@CLIP_SELECTOR]" ...]
-                                  [--count 8] [--interval 110] [--widths 1280,390]
-                                  [--jumps SELECTOR ...] [--no-jumps] [--slowmo 4]
-                                  [--channel chromium|msedge|chrome]
-  --out defaults to stretchy-check/STEM under the system temp directory (STEM = parent folder + "-" + page file name, e.g. assets-starter; or "page" for a URL).
+  python check_page.py PAGE.html|URL [--out DIR] [--frames "[ACTION:]SELECTOR[@CLIP]" ...]
+                                  [--step 32] [--max-frames 40] [--hold 96] [--widths 1280,390]
+                                  [--jumps SELECTOR ...] [--no-jumps] [--no-sweep] [--no-keys] [--no-dark]
+                                  [--browser chromium|firefox|webkit] [--channel chromium|msedge|chrome]
+  --out defaults to stretchy-check/STEM under the system temp directory (STEM = parent folder + "-" +
+  page file name, e.g. assets-starter; or "page" for a URL).
 
-What it reports, for each viewport width:
-  * JavaScript errors and console errors (failed web-font loads and /favicon.ico requests are ignored)
-  * horizontal overflow (page wider than the viewport) and the outermost offending elements
-  * visible controls whose centre is covered by another element, with that element's opacity
-    (an opacity-0 blocker is the classic "invisible layer steals the click" bug)
-It saves a full-page screenshot per width.
-The browser is Playwright's bundled Chromium when it is installed; otherwise the script falls back to installed Edge or Chrome (--channel picks one).
-A URL (http://localhost:5173/...) lets it check a framework project's dev server instead of a built file.
+Every width: JavaScript and console errors (failed web-font loads and /favicon.ico are ignored),
+horizontal overflow with the outermost offending elements, visible controls whose centre is covered
+by another element (an opacity-0 blocker is the classic "invisible layer steals the click" bug), and a
+full-page screenshot.
 
-Jump strips (first width, on by default): for every group of selection controls (a tablist, a
-radiogroup, or the parent of [role=tab] / [role=radio] buttons) it selects the first item, clicks
-the last one in slow motion, and saves jump_N.png: the group's box, one full-size frame per row.
-A long jump is where indicator bugs show. LOOK at every strip; the script cannot judge them:
-  * the clicked item must stay readable in every frame (a label that turns white, or a surface
-    that goes transparent, before the indicator arrives makes the item vanish mid-flight);
+First width only:
+  * jump strips and --frames contact sheets (below);
+  * keyboard: in every tab list, radio group and segmented bar, ArrowRight (then ArrowDown) on the
+    selected item must move focus or selection; groups where nothing moves are reported;
+  * sweep: every visible control (buttons, tabs, radios, switches, summaries, checkboxes) is clicked
+    once, with normal motion and again under prefers-reduced-motion, and errors from either are reported;
+  * spring metrics, for pages that use the stretchy core: slow settles, onRest firing long after a
+    spring looks settled (raise eps), sizes that dip below 0, springs still moving at the end;
+  * a dark-theme screenshot (prefers-color-scheme: dark) with its own error check.
+
+Page time is deterministic while frames are captured: the page clock (timers, requestAnimationFrame,
+performance.now, Date) and its CSS animations advance exactly --step ms per frame and stand still while
+each screenshot is taken. A strip therefore shows the same slices of motion on any machine, from the
+input until nothing has moved for --hold ms (no spring of the stretchy core and no CSS animation running;
+on pages without the core, an unchanged picture), at most --max-frames rows, arrival and settle included.
+
+Jump strips: for every group of selection controls (a tablist, a radiogroup, a makeSegmented bar
+([data-seg]), or the parent of [role=tab] / [role=radio] buttons) it selects the first item, clicks the
+last one and saves jump_N.png, one frame per row. LOOK at every strip; the script cannot judge them:
+  * the clicked item must stay readable in every row, and so must the item the indicator leaves
+    (a light label must not linger on a light surface, before arrival or after departure);
   * the indicator must pass over the items it crosses (under their labels only), not hide behind
     their surfaces and show only in the gaps.
 Add selectors with --jumps (elements inside one parent form a group), skip with --no-jumps.
 
---frames clicks CLICK_SELECTOR, then saves COUNT screenshots INTERVAL ms apart, cropped to
-CLIP_SELECTOR (or the clicked element's closest .stage, or the viewport), and stitches them into
-a contact sheet so you can judge the motion frame by frame. Repeat --frames for several.
+--frames runs one interaction and stitches its frames into a contact sheet, cropped to CLIP (or the
+element's closest .stage, or the viewport). ACTION is click (default), hover, drag(DX,DY) or key(NAME):
+  --frames "#tabs button:nth-child(3)@.stage"      --frames "hover:#toolbar button:nth-child(2)"
+  --frames "drag(-160,0):#swipe .row@#swipe"       --frames "key(ArrowRight):#tabs [aria-selected=true]"
 
---slowmo K (default 4) runs the page's clock K times slower while frames and jump strips are
-captured: performance.now, requestAnimationFrame timestamps, setTimeout/setInterval delays and
-CSS animations/transitions all slow down. A screenshot takes 100-200 ms, so at full speed a
-spring is nearly settled by the second frame; slowed, each frame covers a short slice of motion.
---slowmo 1 turns it off.
-
-Exit code 1 if errors, overflow or click blockers were found. Frames and jump strips are for
-your eyes and never change the exit code.
+Exit code 1 if errors, overflow, click blockers or dead arrow keys were found. Frames, strips and
+spring metrics are for your eyes and never change the exit code. Needs Playwright 1.45 or later.
 """
 import argparse
 import pathlib
+import re
 import sys
 import tempfile
-import time
 
 try:
     from playwright.sync_api import sync_playwright
@@ -85,112 +92,56 @@ OVERFLOW_JS = r"""() => {
   return { scrollWidth: document.documentElement.scrollWidth, offenders: outer.slice(0, 8).map(e => name(e) + ' right=' + Math.round(e.getBoundingClientRect().right)) };
 }"""
 
-
-def scan_blockers(page):
-    found, seen = [], set()
-    height = page.evaluate("document.documentElement.scrollHeight")
-    vh = page.evaluate("innerHeight")
-    y = 0
-    while y < height:
-        page.evaluate(f"window.scrollTo(0,{y})")
-        page.wait_for_timeout(60)
-        for item in page.evaluate(BLOCKERS_JS):
-            key = (item["control"], item["blocker"])
-            if key not in seen:
-                seen.add(key)
-                found.append(item)
-        y += vh
-    page.evaluate("window.scrollTo(0,0)")
-    return found
-
-
-def contact_sheet(paths, out_path, cols=2, scale=0.5):
-    try:
-        from PIL import Image
-    except ImportError:
-        print("  (Pillow not installed; frames saved individually)")
-        return
-    ims = [Image.open(p) for p in paths]
-    w, h = ims[0].size
-    tw, th = max(1, int(w * scale)), max(1, int(h * scale))
-    rows = (len(ims) + cols - 1) // cols
-    sheet = Image.new("RGB", (tw * cols, th * rows), "white")
-    for i, im in enumerate(ims):
-        sheet.paste(im.resize((tw, th)), ((i % cols) * tw, (i // cols) * th))
-    sheet.save(out_path)
-    print(f"  contact sheet: {out_path.name}")
-
-
-def capture_frames(page, spec, out_dir, idx, count, interval, slowmo=1):
-    click_sel, _, clip_sel = spec.partition("@")
-    target = page.locator(click_sel).first
-    target.scroll_into_view_if_needed()
-    page.wait_for_timeout(250)
-    if clip_sel:
-        box = page.locator(clip_sel).first.bounding_box()
-    else:
-        box = target.evaluate("e => { const s = e.closest('.stage') || document.documentElement; const r = s.getBoundingClientRect(); return {x:r.left,y:r.top,width:r.width,height:r.height}; }")
-    vp = page.viewport_size
-    clip = {"x": max(0, box["x"]), "y": max(0, box["y"]),
-            "width": min(box["width"], vp["width"]), "height": min(box["height"], vp["height"])}
-    paths = []
-    first = out_dir / f"frames{idx}_00.png"
-    page.screenshot(path=str(first), clip=clip)
-    paths.append(first)
-    with SlowMo(page, slowmo):
-        target.click()
-        for i in range(1, count):
-            page.wait_for_timeout(interval)
-            p = out_dir / f"frames{idx}_{i:02d}.png"
-            page.screenshot(path=str(p), clip=clip)
-            paths.append(p)
-    page.wait_for_timeout(500)                              # let it settle at full speed
-    contact_sheet(paths, out_dir / f"frames{idx}_sheet.png")
-
-
-SLOWMO_INIT = r"""(() => {
-  const pn = performance.now.bind(performance);
-  let k = 1, baseReal = pn(), baseVirt = baseReal;
-  const now = () => baseVirt + (pn() - baseReal) / k;
-  window.__setSlowmo = x => { baseVirt = now(); baseReal = pn(); k = x; };
-  performance.now = now;
-  const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = cb => raf(() => cb(now()));
-  const st = window.setTimeout.bind(window), si = window.setInterval.bind(window);
-  window.setTimeout = (f, d = 0, ...a) => st(f, d * k, ...a);
-  window.setInterval = (f, d = 0, ...a) => si(f, d * k, ...a);
+# Test hooks, installed before the page's own scripts: the stretchy core records one entry per spring move
+# when __stretchyTrace exists, and inline writes of a negative width, height or radius (which the browser
+# ignores, freezing the old size for that frame) are collected in __stretchyNegative.
+TRACE_INIT = r"""(() => {
+  globalThis.__stretchyTrace = [];
+  const bad = globalThis.__stretchyNegative = [];
+  const SIZE = /^(width|height|minWidth|minHeight|maxWidth|maxHeight|flexBasis|borderRadius)$/;
+  const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') +
+    (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+  for (const C of [globalThis.HTMLElement, globalThis.SVGElement]) {
+    const d = C && Object.getOwnPropertyDescriptor(C.prototype, 'style');
+    if (!d || !d.get) continue;
+    const cache = new WeakMap();
+    Object.defineProperty(C.prototype, 'style', { configurable: true, enumerable: d.enumerable,
+      get() {
+        const real = d.get.call(this); let px = cache.get(real);
+        if (!px) {
+          const el = this;
+          px = new Proxy(real, {
+            get(t, k) { const v = Reflect.get(t, k, t); return typeof v === 'function' ? v.bind(t) : v; },
+            set(t, k, v) {
+              if (typeof k === 'string' && SIZE.test(k) && /^\s*-\d*\.?\d/.test(String(v)) && bad.length < 200) bad.push(name(el) + ' ' + k);
+              return Reflect.set(t, k, v, t);
+            } });
+          cache.set(real, px);
+        }
+        return px;
+      },
+      set(v) { d.set.call(this, v); } });
+  }
 })();"""
 
+CONTROLS = ('button,[role=button],[role=tab],[role=radio]:not(input),[role=switch],[role=menuitem],[role=option],'
+            'summary,input[type=checkbox],input[type=radio]')
+SWEEP_JS = r"""async ([sel, max]) => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  document.addEventListener('submit', e => e.preventDefault(), true);        // stay on this page
+  const visible = e => { if (!e.isConnected || e.disabled || e.closest('[inert]')) return false;
+    const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+    return r.width >= 4 && r.height >= 4 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  const els = [...document.querySelectorAll(sel)].filter(visible).slice(0, max);
+  let n = 0;
+  for (const e of els) { if (!visible(e)) continue; try { e.click(); n++; } catch (_) {} await sleep(70); }
+  await sleep(1500);
+  return n;
+}"""
 
-class SlowMo:
-    """Slow the page clock and CSS animations by k inside a with-block."""
-    def __init__(self, page, k):
-        self.page, self.k = page, k
-        self.cdp = None
-        if k != 1:
-            try:
-                self.cdp = page.context.new_cdp_session(page)
-                self.cdp.send("Animation.enable")
-            except Exception:
-                self.cdp = None                             # not Chromium: JS clock only
-
-    def __enter__(self):
-        if self.k != 1:
-            self.page.evaluate(f"window.__setSlowmo && window.__setSlowmo({self.k})")
-            if self.cdp:
-                self.cdp.send("Animation.setPlaybackRate", {"playbackRate": 1 / self.k})
-        return self
-
-    def __exit__(self, *exc):
-        if self.k != 1:
-            self.page.evaluate("window.__setSlowmo && window.__setSlowmo(1)")
-            if self.cdp:
-                self.cdp.send("Animation.setPlaybackRate", {"playbackRate": 1})
-
-
-JUMP_DEFAULT = '[role="tab"], button[role="radio"], [role="radio"]:not(input)'
-LIST_GROUPS_JS = r"""(sel) => {
-  // Group visible controls by tablist / radiogroup, else by parent; tag each group's box, first and last.
+GROUPS_DEFAULT = '[role="tab"], button[role="radio"], [role="radio"]:not(input), [data-seg]'
+MARK_GROUPS_JS = r"""([sel, tag]) => {
+  // Group visible controls by tablist / radiogroup, else by parent; tag each group and its items; return item counts.
   const groups = new Map();
   for (const e of document.querySelectorAll(sel)) {
     if (e.closest('[inert]') || e.disabled) continue;
@@ -198,18 +149,138 @@ LIST_GROUPS_JS = r"""(sel) => {
     if (r.width < 8 || r.height < 8 || cs.visibility === 'hidden' || cs.display === 'none') continue;
     const g = e.closest('[role=tablist],[role=radiogroup]') || e.parentElement;
     if (!groups.has(g)) groups.set(g, []);
-    groups.get(g).push(e);
+    if (!groups.get(g).includes(e)) groups.get(g).push(e);
   }
-  let n = 0;
+  const counts = [];
   for (const [g, list] of groups) {
     if (list.length < 2) continue;
-    g.setAttribute('data-jump-group', n);
-    list[0].setAttribute('data-jump-first', n);
-    list[list.length - 1].setAttribute('data-jump-last', n);
-    n++;
+    g.setAttribute(`data-${tag}-group`, counts.length);
+    list.forEach((e, i) => e.setAttribute(`data-${tag}-item`, counts.length + ':' + i));
+    counts.push(list.length);
   }
-  return n;
+  return counts;
 }"""
+UNMARK_JS = r"""(tag) => document.querySelectorAll(`[data-${tag}-group],[data-${tag}-item]`).forEach(e => {
+  e.removeAttribute(`data-${tag}-group`); e.removeAttribute(`data-${tag}-item`); })"""
+GROUP_LABEL_JS = ("e => e.getAttribute('aria-label') || (e.id ? '#' + e.id : e.className && '.' + String(e.className).split(' ')[0])"
+                  " || e.tagName.toLowerCase()")
+SELECTED_JS = r"""([tag, g]) => { const items = [...document.querySelectorAll(`[data-${tag}-item^="${g}:"]`)];
+  const i = items.findIndex(e => ['aria-selected', 'aria-checked', 'aria-pressed'].some(a => e.getAttribute(a) === 'true') || e.checked);
+  return Math.max(0, i); }"""
+STATE_JS = r"""([tag, g]) => { const items = [...document.querySelectorAll(`[data-${tag}-item^="${g}:"]`)];
+  return JSON.stringify([items.indexOf(document.activeElement), items.map(e => ['aria-selected', 'aria-checked', 'aria-pressed']
+    .map(a => e.getAttribute(a)).concat([!!e.checked]))]); }"""
+
+# Web Animations stepping: CSS transitions and keyframes stand still and advance only with the page clock.
+STEP_CSS_JS = r"""(ms) => { for (const a of document.getAnimations()) { try {
+  if (a.playState === 'finished' || a.playState === 'idle') continue;
+  if (!a.__stepped) { a.__stepped = true; a.pause(); } else a.currentTime = (a.currentTime || 0) + ms;
+} catch (e) {} } }"""
+RELEASE_CSS_JS = r"""() => { for (const a of document.getAnimations()) { try { if (a.__stepped) { a.__stepped = false; a.play(); } } catch (e) {} } }"""
+
+FONT_HOSTS = ("fonts.googleapis.com", "fonts.gstatic.com")
+FONT_EXTS = (".woff", ".woff2", ".ttf", ".otf")
+
+
+class Stepper:
+    """Freeze page time; step() advances the JS clock and CSS animations by exactly `ms`."""
+    def __init__(self, page, ms):
+        self.page, self.ms = page, ms
+
+    def __enter__(self):
+        # Python's clock API takes seconds. Pause just ahead of the page's time; the clock may already be a
+        # little further than the page last reported, so step further ahead until it accepts.
+        for ahead in (5, 50, 250, 1000, 5000):
+            try:
+                self.page.clock.pause_at((self.page.evaluate("Date.now()") + ahead) / 1000)
+                break
+            except Exception:
+                if ahead == 5000:
+                    raise
+        self.page.evaluate(STEP_CSS_JS, 0)                      # pause what is already running
+        return self
+
+    def step(self):
+        self.page.clock.run_for(self.ms)
+        self.page.evaluate(STEP_CSS_JS, self.ms)
+
+    def __exit__(self, *exc):
+        try:
+            self.page.evaluate(RELEASE_CSS_JS)
+        finally:
+            self.page.clock.resume()
+
+
+ACTIVE_JS = r"""(clip) => {
+  // [springs still visibly moving (null when the page has no stretchy core), CSS animations running inside clip]
+  // A spring counts until it is within half a pixel (or 0.2 % of its move, for 0..1 springs) and nearly still.
+  const live = globalThis.__stretchyLive;
+  let springs = null;
+  if (live) {
+    springs = 0;
+    for (const s of live) {
+      const span = s.rec ? Math.abs(s.rec.to - s.rec.from) || 1 : 1, tol = Math.min(0.5, span * 0.002);
+      if (Math.abs(s.x - s.t) > tol || Math.abs(s.v) > tol * 20) springs++;
+    }
+  }
+  let css = 0;
+  for (const a of document.getAnimations()) { try {
+    const t = a.effect && a.effect.getComputedTiming();
+    if (!t || a.playState === 'finished' || a.playState === 'idle') continue;
+    if (!(t.endTime === Infinity || (a.currentTime || 0) < t.endTime)) continue;
+    const el = a.effect.target;
+    if (clip && el && el.getBoundingClientRect) {            // a spinner elsewhere on the page does not count
+      const r = el.getBoundingClientRect();
+      if (r.right < clip.x || r.left > clip.x + clip.width || r.bottom < clip.y || r.top > clip.y + clip.height) continue;
+    }
+    css++;
+  } catch (e) {} }
+  return [springs, css];
+}"""
+
+
+def run_until_still(page, stp, shoot, max_frames, hold_steps, during=None, clip=None):
+    """Screenshot and step until nothing has moved for hold_steps steps (no spring of the stretchy core and no CSS
+    animation running; on pages without the core, identical pictures), or max_frames. `during(i)` runs before step i."""
+    frames = [shoot()]
+    quiet = 0
+    busy = getattr(during, "steps", 0)
+    for i in range(1, max_frames):
+        if during:
+            during(i)
+        stp.step()
+        png = shoot()
+        springs, css = page.evaluate(ACTIVE_JS, clip)
+        calm = css == 0 and (springs == 0 if springs is not None else png == frames[-1])
+        quiet = quiet + 1 if calm else 0
+        frames.append(png)
+        if quiet >= hold_steps and i >= busy and len(frames) >= 4:
+            return frames[:len(frames) - (hold_steps - 1)]     # one copy of the settled picture
+    return frames
+
+
+def settle(page, timeout=3000):
+    """Wait (page clock running) until no spring of the stretchy core is visibly moving, at most `timeout` ms."""
+    waited = 0
+    while waited < timeout:
+        springs, _ = page.evaluate(ACTIVE_JS, None)
+        if not springs:
+            return
+        page.wait_for_timeout(100)
+        waited += 100
+
+
+def contact_sheet(pngs, out_path, cols=2, scale=0.5):
+    from PIL import Image
+    import io
+    ims = [Image.open(io.BytesIO(b)).convert("RGB") for b in pngs]
+    w, h = ims[0].size
+    tw, th = max(1, int(w * scale)), max(1, int(h * scale))
+    rows = (len(ims) + cols - 1) // cols
+    sheet = Image.new("RGB", (tw * cols, th * rows), "white")
+    for i, im in enumerate(ims):
+        sheet.paste(im.resize((tw, th)), ((i % cols) * tw, (i // cols) * th))
+    sheet.save(out_path)
 
 
 def stack_strip(pngs, out_path, gap=4):
@@ -225,46 +296,194 @@ def stack_strip(pngs, out_path, gap=4):
     sheet.save(out_path)
 
 
-def capture_jumps(page, selector, out_dir, slowmo=4, count=10, limit=12):
+def has_pillow():
     try:
         import PIL  # noqa: F401
+        return True
     except ImportError:
-        print("  (Pillow not installed; jump strips skipped)")
-        return [], []
-    n = min(page.evaluate(LIST_GROUPS_JS, selector), limit)
+        return False
+
+
+ACTION = re.compile(r'^(?:(click|hover)|drag\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)|key\(([^)]+)\)):(.+)$')
+
+
+def parse_action(spec):
+    """'[ACTION:]SELECTOR[@CLIP]' -> (kind, arg, selector, clip)."""
+    m = ACTION.match(spec)
+    if m:
+        kind = m.group(1) or ('drag' if m.group(2) is not None else 'key')
+        arg = (int(m.group(2)), int(m.group(3))) if kind == 'drag' else m.group(4)
+        rest = m.group(5)
+    else:
+        kind, arg, rest = 'click', None, spec
+    sel, _, clip = rest.partition('@')
+    return kind, arg, sel.strip(), clip.strip()
+
+
+def clip_box(page, target, clip_sel):
+    if clip_sel:
+        box = page.locator(clip_sel).first.bounding_box()
+    else:
+        box = target.evaluate("e => { const s = e.closest('.stage') || document.documentElement; const r = s.getBoundingClientRect(); return {x:r.left,y:r.top,width:r.width,height:r.height}; }")
+    vp = page.viewport_size
+    x, y = max(0, box["x"]), max(0, box["y"])
+    return {"x": x, "y": y, "width": max(1, min(box["width"], vp["width"] - x)), "height": max(1, min(box["height"], vp["height"] - y))}
+
+
+def capture_frames(page, spec, out_dir, idx, step, max_frames, hold_steps):
+    kind, arg, sel, clip_sel = parse_action(spec)
+    target = page.locator(sel).first
+    target.scroll_into_view_if_needed()
+    page.wait_for_timeout(300)
+    settle(page)
+    clip = clip_box(page, target, clip_sel)
+    b = target.bounding_box()
+    cx, cy = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    if kind == 'key':
+        target.focus()
+    if kind == 'drag':
+        page.mouse.move(cx, cy)
+    shoot = lambda: page.screenshot(clip=clip)
+    during = None
+    with Stepper(page, step) as stp:
+        if kind == 'click':
+            page.mouse.click(cx, cy)
+        elif kind == 'hover':
+            page.mouse.move(cx, cy)
+        elif kind == 'key':
+            page.keyboard.press(arg)
+        else:                                                   # drag: move over ~10 steps, then release
+            dx, dy = arg
+            n = 10
+            page.mouse.down()
+
+            def during(i):
+                if i <= n:
+                    page.mouse.move(cx + dx * i / n, cy + dy * i / n)
+                if i == n + 1:
+                    page.mouse.up()
+            during.steps = n + 2
+        frames = run_until_still(page, stp, shoot, max_frames, hold_steps, during, clip)
+    page.wait_for_timeout(400)
+    out = out_dir / f"frames{idx}_sheet.png"
+    contact_sheet(frames, out)
+    return out.name, len(frames)
+
+
+def capture_jumps(page, selector, out_dir, step, max_frames, hold_steps, limit=12):
+    counts = page.evaluate(MARK_GROUPS_JS, [selector, "jump"])[:limit]
     saved, failed = [], []
-    for g in range(n):
+    for g, n in enumerate(counts):
         try:
             group = page.locator(f'[data-jump-group="{g}"]')
             group.scroll_into_view_if_needed()
-            page.locator(f'[data-jump-first="{g}"]').click()
-            page.wait_for_timeout(900)                      # settle on the first item
-            box = group.bounding_box()
-            pad = 12
-            vp = page.viewport_size
+            first, last = page.locator(f'[data-jump-item="{g}:0"]'), page.locator(f'[data-jump-item="{g}:{n - 1}"]')
+            was = page.evaluate(SELECTED_JS, ["jump", g])      # put it back afterwards (a strip of a global
+            fb = first.bounding_box()                           # setting must not change the rest of the run)
+            page.mouse.click(fb["x"] + fb["width"] / 2, fb["y"] + fb["height"] / 2)
+            page.wait_for_timeout(300)
+            settle(page)                                        # start from a still page
+            box, lb, vp, pad = group.bounding_box(), last.bounding_box(), page.viewport_size, 12
             clip = {"x": max(0, box["x"] - pad), "y": max(0, box["y"] - pad)}
             clip["width"] = min(box["width"] + 2 * pad, vp["width"] - clip["x"])
             clip["height"] = min(box["height"] + 2 * pad, vp["height"] - clip["y"])
-            pngs = [page.screenshot(clip=clip)]
-            with SlowMo(page, slowmo):
-                page.locator(f'[data-jump-last="{g}"]').click()
-                for _ in range(count - 1):
-                    pngs.append(page.screenshot(clip=clip))
-            page.wait_for_timeout(500)
-            pngs.append(page.screenshot(clip=clip))         # settled, full speed
+            with Stepper(page, step) as stp:
+                page.mouse.click(lb["x"] + lb["width"] / 2, lb["y"] + lb["height"] / 2)
+                frames = run_until_still(page, stp, lambda: page.screenshot(clip=clip), max_frames, hold_steps, clip=clip)
+            page.wait_for_timeout(300)
+            if was != n - 1:
+                wb = page.locator(f'[data-jump-item="{g}:{was}"]').bounding_box()
+                page.mouse.click(wb["x"] + wb["width"] / 2, wb["y"] + wb["height"] / 2)
+                page.wait_for_timeout(700)
             out = out_dir / f"jump_{g}.png"
-            stack_strip(pngs, out)
-            label = group.evaluate("e => e.getAttribute('aria-label') || (e.id ? '#' + e.id : e.className && '.' + String(e.className).split(' ')[0]) || e.tagName.toLowerCase()")
-            saved.append(f"{label}: {out.name}")
-        except Exception as e:                              # keep going with the other groups
-            failed.append(f"group {g}: could not capture ({e.__class__.__name__})")
-    page.evaluate("document.querySelectorAll('[data-jump-group],[data-jump-first],[data-jump-last]').forEach(e => "
-                  "['data-jump-group','data-jump-first','data-jump-last'].forEach(a => e.removeAttribute(a)))")
+            stack_strip(frames, out)
+            saved.append(f"{group.evaluate(GROUP_LABEL_JS)}: {out.name} ({len(frames)} rows, {step} ms apart)")
+        except Exception as e:                                  # keep going with the other groups
+            failed.append(f"group {g}: could not capture ({e.__class__.__name__}: {str(e).splitlines()[0][:120]})")
+    page.evaluate(UNMARK_JS, "jump")
     return saved, failed
 
 
-FONT_HOSTS = ("fonts.googleapis.com", "fonts.gstatic.com")
-FONT_EXTS = (".woff", ".woff2", ".ttf", ".otf")
+def check_keys(page, selector, limit=24):
+    """Groups where arrow keys move neither focus nor selection."""
+    counts = page.evaluate(MARK_GROUPS_JS, [selector, "key"])[:limit]
+    dead = []
+    for g, n in enumerate(counts):
+        try:
+            start = page.evaluate(SELECTED_JS, ["key", g])
+            keys = ("ArrowRight", "ArrowDown") if start < n - 1 else ("ArrowLeft", "ArrowUp")
+            moved = False
+            for key in keys:
+                page.locator(f'[data-key-item="{g}:{start}"]').focus()
+                before = page.evaluate(STATE_JS, ["key", g])
+                page.keyboard.press(key)
+                page.wait_for_timeout(150)
+                if page.evaluate(STATE_JS, ["key", g]) != before:
+                    moved = True
+                    break
+            if not moved:
+                dead.append(page.locator(f'[data-key-group="{g}"]').evaluate(GROUP_LABEL_JS) + f" ({'/'.join(keys)} did nothing)")
+        except Exception:
+            continue
+    page.evaluate(UNMARK_JS, "key")
+    return dead, len(counts)
+
+
+def spring_report(page):
+    """Lines about the springs the page ran (empty when the page does not use the stretchy core)."""
+    data = page.evaluate("""() => ({ log: globalThis.__stretchyTrace || [], live: [...(globalThis.__stretchyLive || [])]
+      .map(s => s.name || `k ${s.k} c ${s.c}`), scale: typeof dampingScale === 'number' ? dampingScale : 1 })""")
+    log, live = data["log"], data["live"]
+    if not log and not live:
+        return []
+    zeta = lambda t: t["c"] * t.get("scale", data["scale"]) / (2 * max(t["k"], 1e-9) ** .5)
+    label = lambda t: f"{t['name'] or 'spring'} (k {t['k']:g}, c {t['c']:g}, ζ {zeta(t):.2f})"
+    rests = [t for t in log if t["end"] == "rest"]
+    lines = []
+    if rests:
+        ms = sorted(t.get("look", t["ms"]) for t in rests)
+        over, who = 0.0, None
+        for t in rests:                                     # clean moves only: a retarget mid-way skews the ratio
+            span = t["to"] - t["from"]
+            if abs(span) < 8 or t.get("re", 0):
+                continue
+            o = (t["max"] - t["to"]) / span if span > 0 else (t["to"] - t["min"]) / -span
+            if o > over:
+                over, who = o, t
+        lines.append(f"  springs: {len(log)} moves, median time to look settled {ms[len(ms) // 2]} ms, slowest {ms[-1]} ms"
+                     + (f", largest overshoot {over * 100:.0f}% ({label(who)})" if who else ""))
+    seen, per_kind = set(), {}
+
+    def once(kind, t):
+        key = (kind, t["name"], t["k"], t["c"])
+        if key in seen or per_kind.get(kind, 0) >= 5:
+            return False
+        seen.add(key)
+        per_kind[kind] = per_kind.get(kind, 0) + 1
+        return True
+    for t in sorted(rests, key=lambda t: -t.get("look", t["ms"])):
+        if t.get("look", t["ms"]) > 1500 and once("slow", t):
+            lines.append(f"    slow: takes {t.get('look', t['ms'])} ms to look settled: {label(t)}")
+    for t in sorted(rests, key=lambda t: -t["lag"]):
+        if t["hasRest"] and t["lag"] > 300 and once("lag", t):
+            lines.append(f"    onRest late: fires {t['lag']} ms after it looks settled: {label(t)} eps {t.get('eps', '?')}"
+                         " (use eps≈0.5 for px springs whose onRest drives logic)")
+    if live:
+        lines.append(f"    still moving at the end: {', '.join(sorted(set(live))[:8])}")
+    return lines
+
+
+def negative_report(page):
+    """Inline width / height / radius writes below zero seen so far (the browser drops them: the old size stays)."""
+    neg = page.evaluate("globalThis.__stretchyNegative || []")
+    if not neg:
+        return []
+    counts = {}
+    for n in neg:
+        counts[n] = counts.get(n, 0) + 1
+    return ["  NEGATIVE SIZE written (ignored by the browser, so the old size sticks for that frame): "
+            + ", ".join(f"{n} ×{c}" for n, c in sorted(counts.items(), key=lambda kv: -kv[1])[:6])
+            + " (clamp it: Math.max(0, …))"]
 
 
 def is_ignorable_failure(text, url):
@@ -276,8 +495,39 @@ def is_ignorable_failure(text, url):
     return u.netloc in FONT_HOSTS or u.path.lower().endswith(FONT_EXTS) or u.path.lower().endswith("/favicon.ico")
 
 
-def launch_browser(p, channel=""):
-    """Bundled Chromium first, then installed Edge or Chrome, so a missing download is not fatal."""
+def watch_errors(page):
+    errors = []
+    page.on("pageerror", lambda e: errors.append((f"pageerror: {e}", "")))
+    page.on("console", lambda m: errors.append((f"console: {m.text}", (m.location or {}).get("url", ""))) if m.type == "error" else None)
+    return errors
+
+
+def real_errors(errors):
+    return [(t, u) for t, u in errors if not is_ignorable_failure(t, u)]
+
+
+def print_errors(label, errors):
+    real = real_errors(errors)
+    if real:
+        print(f"  JS ERRORS{label}:")
+        for text, url in real:
+            print(f"    {text}" + (f"  [{url}]" if url else ""))
+    else:
+        print(f"  no JS errors{label}" + (" (failed font or favicon requests ignored)" if errors else ""))
+    return bool(real)
+
+
+def launch_browser(p, name="chromium", channel=""):
+    """Chromium: bundled build first, then installed Edge or Chrome. Firefox / WebKit: Playwright's builds."""
+    if name != "chromium":
+        try:
+            browser = getattr(p, name).launch()
+            print(f"browser: {name}")
+            return browser
+        except Exception as e:
+            print(f"Could not start {name}. Run: python -m playwright install {name}")
+            print("  last error: " + str(e).strip().splitlines()[0][:200])
+            sys.exit(2)
     order = [channel] if channel else ["chromium", "msedge", "chrome"]
     last = ""
     for ch in order:
@@ -293,25 +543,38 @@ def launch_browser(p, channel=""):
     sys.exit(2)
 
 
+def new_page(browser, width, **ctx):
+    context = browser.new_context(viewport={"width": width, "height": 900 if width > 600 else 844}, **ctx)
+    page = context.new_page()
+    page.add_init_script(TRACE_INIT)
+    return context, page
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("page", help="local HTML file, or the URL of a running dev server")
-    ap.add_argument("--out", default=None,
-                    help="output folder (default: stretchy-check/STEM under the system temp directory)")
-    ap.add_argument("--channel", default="",
-                    help="browser channel to use: chromium (Playwright's bundled build), msedge or chrome; default tries them in that order")
-    ap.add_argument("--frames", action="append", default=[])
-    ap.add_argument("--count", type=int, default=8)
-    ap.add_argument("--interval", type=int, default=110)
+    ap.add_argument("--out", default=None, help="output folder (default: stretchy-check/STEM under the system temp directory)")
+    ap.add_argument("--browser", default="chromium", choices=["chromium", "firefox", "webkit"])
+    ap.add_argument("--channel", default="", help="chromium only: chromium (Playwright's build), msedge or chrome; default tries them in that order")
+    ap.add_argument("--frames", action="append", default=[], help='[ACTION:]SELECTOR[@CLIP]; ACTION: click, hover, drag(DX,DY), key(NAME)')
+    ap.add_argument("--step", type=int, default=32, help="page-time milliseconds between captured frames (default 32)")
+    ap.add_argument("--max-frames", "--count", dest="max_frames", type=int, default=40, help="most frames per strip or sheet (default 40)")
+    ap.add_argument("--hold", type=int, default=96, help="stop a capture once nothing has moved for this many ms of page time "
+                    "(default 96; raise it for sequences that pause between phases, e.g. --hold 1600)")
     ap.add_argument("--widths", default="1280,390")
-    ap.add_argument("--jumps", action="append", default=[],
-                    help="extra selector for selection controls to capture first-to-last jump strips of")
+    ap.add_argument("--jumps", action="append", default=[], help="extra selector for selection controls to capture first-to-last jump strips of")
     ap.add_argument("--no-jumps", action="store_true", help="skip the jump strips")
-    ap.add_argument("--slowmo", type=float, default=4,
-                    help="slow the page clock this many times while capturing frames and jump strips (1 = off)")
+    ap.add_argument("--no-keys", action="store_true", help="skip the arrow-key check")
+    ap.add_argument("--no-sweep", action="store_true", help="skip clicking every control (normal and reduced motion)")
+    ap.add_argument("--sweep-max", type=int, default=150, help="most controls the sweep clicks (default 150)")
+    ap.add_argument("--no-dark", action="store_true", help="skip the dark-theme screenshot")
+    ap.add_argument("--slowmo", type=float, default=None, help=argparse.SUPPRESS)      # v1 flag: page time is now stepped
+    ap.add_argument("--interval", type=int, default=None, help=argparse.SUPPRESS)     # v1 flag: use --step
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):                  # Thai labels on Windows consoles
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if args.slowmo is not None or args.interval is not None:
+        print("note: --slowmo and --interval are no longer used; frames are stepped --step ms of page time apart")
 
     if args.page.lower().startswith(("http://", "https://")):
         target, stem = args.page, "page"
@@ -323,22 +586,24 @@ def main():
         target = page_path.as_uri()
         stem = page_path.parent.name + "-" + page_path.stem if page_path.parent.name else page_path.stem
     out_dir = pathlib.Path(args.out) if args.out else pathlib.Path(tempfile.gettempdir()) / "stretchy-check" / stem
-    # stem: "page" for a URL, else parent-folder-stem (two projects' starter.html do not collide)
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"output: {out_dir}  (every file named below is in this folder)")
-    warnings = 0
-    problems = 0
+    widths = [int(w) for w in args.widths.split(",")]
+    groups = ", ".join([GROUPS_DEFAULT] + args.jumps)
+    hold = max(1, -(-args.hold // max(1, args.step)))     # steps of stillness that end a capture
+    pillow = has_pillow()
+    warnings = problems = 0
 
     with sync_playwright() as p:
-        browser = launch_browser(p, args.channel)
-        for width in [int(w) for w in args.widths.split(",")]:
+        browser = launch_browser(p, args.browser, args.channel)
+        for width in widths:
+            first = width == widths[0]
             print(f"\n== {width}px ==")
-            page = browser.new_page(viewport={"width": width, "height": 900 if width > 600 else 844})
-            if args.slowmo != 1:
-                page.add_init_script(SLOWMO_INIT)
-            errors = []
-            page.on("pageerror", lambda e: errors.append((f"pageerror: {e}", "")))
-            page.on("console", lambda m: errors.append((f"console: {m.text}", (m.location or {}).get("url", ""))) if m.type == "error" else None)
+            context, page = new_page(browser, width)
+            clock = hasattr(page, "clock")
+            if clock:
+                page.clock.install()
+            errors = watch_errors(page)
             page.goto(target)
             page.wait_for_timeout(1200)
 
@@ -351,11 +616,22 @@ def main():
             else:
                 print("  no horizontal overflow")
 
-            blockers = scan_blockers(page)
-            if blockers:
+            found, seen = [], set()
+            height, vh, y = page.evaluate("document.documentElement.scrollHeight"), page.evaluate("innerHeight"), 0
+            while y < height:
+                page.evaluate(f"window.scrollTo(0,{y})")
+                page.wait_for_timeout(60)
+                for item in page.evaluate(BLOCKERS_JS):
+                    key = (item["control"], item["blocker"])
+                    if key not in seen:
+                        seen.add(key)
+                        found.append(item)
+                y += vh
+            page.evaluate("window.scrollTo(0,0)")
+            if found:
                 problems += 1
                 print("  CLICK BLOCKERS:")
-                for b in blockers:
+                for b in found:
                     flag = "  <- invisible layer" if b["blockerOpacity"] < 0.05 else ""
                     print(f"    {b['control']} covered by {b['blocker']} (opacity {b['blockerOpacity']}){flag}")
             else:
@@ -365,40 +641,89 @@ def main():
             page.screenshot(path=str(shot), full_page=True)
             print(f"  screenshot: {shot.name}")
 
-            if width == int(args.widths.split(",")[0]):
+            if first and (args.frames or not args.no_jumps) and not (clock and pillow):
+                print("  frames and jump strips skipped: " + ("pip install pillow" if not pillow else "Playwright 1.45+ needed (pip install -U playwright)"))
+            elif first:
                 for i, spec in enumerate(args.frames):
-                    print(f"  frames for {spec}")
                     try:
-                        capture_frames(page, spec, out_dir, i, args.count, args.interval, args.slowmo)
+                        name, n = capture_frames(page, spec, out_dir, i, args.step, args.max_frames, hold)
+                        print(f"  frames for {spec}: {name} ({n} frames, {args.step} ms apart)")
                     except Exception as e:  # keep checking the rest
-                        print(f"    could not capture: {e}")
+                        warnings += 1
+                        print(f"  frames for {spec}: could not capture ({str(e).splitlines()[0][:160]})")
+                if not args.no_jumps:
+                    strips, failed = capture_jumps(page, groups, out_dir, args.step, args.max_frames, hold)
+                    if strips:
+                        print("  jump strips (look at the clicked item and the item it leaves, in every row):")
+                        for s in strips:
+                            print(f"    {s}")
+                    if failed:
+                        warnings += len(failed)
+                        print("  jump strips NOT captured:")
+                        for s in failed:
+                            print(f"    {s}")
 
-            if width == int(args.widths.split(",")[0]) and not args.no_jumps:
-                strips, failed = capture_jumps(page, ", ".join([JUMP_DEFAULT] + args.jumps), out_dir, args.slowmo)
-                if strips:
-                    print("  jump strips (look at the clicked item in every row):")
-                    for s in strips:
-                        print(f"    {s}")
-                if failed:
-                    warnings += len(failed)
-                    print("  jump strips NOT captured:")
-                    for s in failed:
-                        print(f"    {s}")
+            if first and not args.no_keys:
+                dead, n = check_keys(page, groups)
+                if dead:
+                    problems += 1
+                    print("  ARROW KEYS DEAD in:")
+                    for d in dead:
+                        print(f"    {d}")
+                elif n:
+                    print(f"  arrow keys move focus or selection in all {n} groups")
 
-            real = [(text, url) for text, url in errors if not is_ignorable_failure(text, url)]
-            if real:
+            if first:                                           # springs of the interactions above, once settled
+                page.wait_for_timeout(1500)
+                for line in spring_report(page):
+                    print(line)
+                page.evaluate("globalThis.__stretchyTrace && (globalThis.__stretchyTrace.length = 0)")
+
+            if first and not args.no_sweep:                     # errors only: rapid clicks make metrics meaningless
+                n = page.evaluate(SWEEP_JS, [CONTROLS, args.sweep_max])
+                print(f"  sweep: clicked {n} controls")
+
+            if first:
+                neg = negative_report(page)
+                warnings += len(neg)
+                for line in neg:
+                    print(line)
+
+            if print_errors("", errors):
                 problems += 1
-                print("  JS ERRORS:")
-                for text, url in real:
-                    print(f"    {text}" + (f"  [{url}]" if url else ""))
-            else:
-                print("  no JS errors" + (" (failed font or favicon requests ignored)" if errors else ""))
-            page.close()
+            context.close()
+
+            if first and not args.no_sweep:
+                context, page = new_page(browser, width, reduced_motion="reduce")
+                errors = watch_errors(page)
+                page.goto(target)
+                page.wait_for_timeout(800)
+                n = page.evaluate(SWEEP_JS, [CONTROLS, args.sweep_max])
+                print(f"  reduced motion: clicked {n} controls")
+                live = page.evaluate("[...(globalThis.__stretchyLive || [])].length")
+                if live:
+                    warnings += 1
+                    print(f"    {live} spring(s) still animating under reduced motion (they should snap)")
+                if print_errors(" (reduced motion)", errors):
+                    problems += 1
+                context.close()
+
+            if first and not args.no_dark:
+                context, page = new_page(browser, width, color_scheme="dark")
+                errors = watch_errors(page)
+                page.goto(target)
+                page.wait_for_timeout(1000)
+                shot = out_dir / f"page_{width}_dark.png"
+                page.screenshot(path=str(shot), full_page=True)
+                print(f"  dark screenshot: {shot.name}")
+                if real_errors(errors) and print_errors(" (dark)", errors):
+                    problems += 1
+                context.close()
         browser.close()
 
     result = "problems found" if problems else "clean"
     if warnings:
-        result += f" ({warnings} jump strip(s) not captured)"
+        result += f" ({warnings} warning(s) above)"
     print("\nRESULT: " + result)
     sys.exit(1 if problems else 0)
 

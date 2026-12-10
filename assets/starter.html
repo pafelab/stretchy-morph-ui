@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Set lang to the language of the page's copy (screen readers pick their voice from it). -->
 <html lang="th">
 <head>
 <meta charset="utf-8">
@@ -9,12 +10,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wdth,wght@62.5..100,100..900&display=swap" rel="stylesheet">
 <style>
-/* Tokens: light by default, dark via the OS or data-theme. Replace the palette per brief
-   (see the frontend-design skill); keep the variable names. */
+/* Tokens: light by default, dark via the OS or data-theme. The violet is a placeholder, not a style:
+   set the values from the brief, the brand or the host's design system before building (see the
+   frontend-design skill), in both themes. Keep the names: every catalog component uses them. */
 :root{
   --bg:#EFEDFB; --surface:#FFFFFF; --ink:#1C1840; --muted:#5E5A7E; --line:#D9D5F0;
-  --accent:#6B4EFF; --accent-2:#FF4F7B; --ok:#0FA597;
-  --stage:#E2DCFF;
+  --accent:#6B4EFF; --accent-2:#FF4F7B; --accent-3:#FFC23C; --ok:#0FA597;
+  --stage:#E2DCFF; --stage-2:#FFDFE7; --stage-3:#D3F3EE; --island:#17132E;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -23,12 +25,14 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#14112B; --surface:#1E1A3D; --ink:#EFECFF; --muted:#A8A3CF; --line:#332E5E;
-    --accent:#8470FF; --accent-2:#FF6B91; --ok:#22BFAE; --stage:#262052; color-scheme:dark;
+    --accent:#8470FF; --accent-2:#FF6B91; --accent-3:#FFCF5C; --ok:#22BFAE;
+    --stage:#262052; --stage-2:#3B1B32; --stage-3:#123532; --island:#000; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#14112B; --surface:#1E1A3D; --ink:#EFECFF; --muted:#A8A3CF; --line:#332E5E;
-  --accent:#8470FF; --accent-2:#FF6B91; --ok:#22BFAE; --stage:#262052; color-scheme:dark;
+  --accent:#8470FF; --accent-2:#FF6B91; --accent-3:#FFCF5C; --ok:#22BFAE;
+  --stage:#262052; --stage-2:#3B1B32; --stage-3:#123532; --island:#000; color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Leelawadee UI","Thonburi",system-ui,sans-serif;font-size:17px;line-height:1.7}
@@ -46,15 +50,22 @@ button{font:inherit;color:inherit}
 .spec>p{margin:0;color:var(--muted);max-width:52ch}
 @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 
-/* Example: worm tab bar (segmented control). Replace this block, its <article> below and the script lines after CORE END with your own components */
-.seg{position:relative;display:inline-flex;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
-.seg-ind{position:absolute;left:0;top:4px;bottom:4px;border-radius:999px;background:var(--accent);pointer-events:none}
-.seg button{position:relative;z-index:1;border:0;background:none;color:var(--muted);padding:6px 18px;border-radius:999px;cursor:pointer;transition:color .25s;white-space:nowrap}
-.seg button.on{color:#fff}
+/* Example: worm tab bar (segmented control). Replace this block, its <article> below and the script lines after CORE END with your own components.
+   Layers (SKILL.md, "Moving indicators"): the bar isolates; item surfaces paint at -2, the indicator at -1, labels on top,
+   so the worm passes over items and under their text. The items themselves get no background, border or z-index.
+   .on is set by the indicator (on when it covers the item, off when the item's centre is uncovered) and carries the
+   colour transition: the light label fades in on arrival and drops at once on departure. */
+.seg{position:relative;isolation:isolate;display:inline-flex;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
+.seg-ind{position:absolute;left:0;top:4px;bottom:4px;z-index:-1;border-radius:999px;background:var(--accent);pointer-events:none}
+.seg button{position:relative;border:0;background:none;color:var(--muted);padding:6px 18px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;transition:background-color .2s}
+.seg button:hover:not(.on)::before{background:var(--line)}
+.seg button.on{color:#fff;transition:color .25s}
 
-/* Cut CSS motion too; the JS springs snap on their own */
+/* Cut CSS motion too; the JS springs snap on their own. transition:none (not a 10 ms duration),
+   so a size a spring writes is never replayed as a short transition that a measurement then misses */
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
 }
 </style>
 </head>
@@ -86,9 +97,10 @@ button{font:inherit;color:inherit}
 /* CORE START: stretchy-core.js, inlined verbatim. Skip this block when reading; its API is in references/core-api.md */
 /* =====================================================================
    stretchy-core.js  —  spring engine + stretch helpers, no dependencies.
-   Plain script (globals): load it with a <script> tag, or use the copy
-   that assets/starter.html carries inline. ES module for React, Vue or
-   Svelte: python scripts/add_core.py --module <dest.js>.
+   Three ways to load it (python scripts/add_core.py):
+     • inline in a standalone page: assets/starter.html carries it (globals)
+     • ES module for React, Vue, Svelte: --module <dest.js> (writes dest.d.ts too)
+     • one global, window.Stretchy, for existing sites and CMS: --script <dest.js>
    Loading it touches no DOM, so it is safe to import on a server.
    API summary: references/core-api.md.
    ===================================================================== */
@@ -100,29 +112,32 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const RM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)')
   : { matches: true };            // no DOM (server render): nothing animates
 
-/* Global damping multiplier. 1.8 = soft, 1 = bouncy, 0.5 = very stretchy.
-   Read on every tick, so changing it retunes animations already running. */
-let bounce = 1;
-function setBounce(x) { bounce = x; }
+/* Global damping multiplier, read on every tick, so changing it retunes running animations.
+   Above 1 is calmer, below 1 bouncier: soft 1.8, bouncy 1, stretchy 0.5. */
+const DAMPING_PRESETS = { soft: 1.8, bouncy: 1, stretchy: 0.5 };
+let dampingScale = 1;
+function setDampingScale(x) { dampingScale = typeof x === 'string' ? (DAMPING_PRESETS[x] ?? 1) : x; }
+const setBounce = setDampingScale;   // v1 name, same meaning (1.8 soft … 0.5 stretchy)
 
 /* ---------------------------------------------------------------------
    Spring: damped oscillator, semi-implicit Euler, 8 substeps per frame.
-   new Spring(x0, {k, c, eps, onUpdate(x, v), onRest()})
+   new Spring(x0, {k, c, eps, name, onUpdate(x, v), onRest()})
      .to(t, {k, c})  retarget, keeps velocity (interruptible)
      .set(x)         jump, no animation
      .drag(x, v)     follow a pointer, recording velocity
      .kick(v)        add an impulse (wobble feedback)
      .stop()         halt where it is, keeping x, v and target (teardown)
-   x is in whatever unit you like (px, 0..1, degrees). Pick eps to match:
-   0.05 for px springs that only draw, ~0.5 for px springs whose onRest
-   triggers logic, 0.001 for 0..1 springs.
+   x is in whatever unit you like (px, 0..1, degrees). It rests when it is
+   within eps of the target and slower than 20 × eps per second. Pick eps to
+   match: 0.05 for px springs that only draw, ~0.5 for px springs whose onRest
+   triggers logic, 0.001 for 0..1 springs. `name` labels it in test reports.
    --------------------------------------------------------------------- */
 class Spring {
   constructor(x, o = {}) {
     this.x = x; this.v = 0; this.t = x;
-    this.k = o.k ?? 220; this.c = o.c ?? 18; this.eps = o.eps ?? 0.05;
+    this.k = o.k ?? 220; this.c = o.c ?? 18; this.eps = o.eps ?? 0.05; this.name = o.name || '';
     this.cb = o.onUpdate || (() => {}); this.rest = o.onRest || null;
-    this.raf = 0; this.tick = this.tick.bind(this);
+    this.raf = 0; this.rec = null; this.tick = this.tick.bind(this);
   }
   to(t, o) {
     if (o) { if (o.k) this.k = o.k; if (o.c) this.c = o.c; }
@@ -131,27 +146,56 @@ class Spring {
       cancelAnimationFrame(this.raf); this.raf = 0;
       this.x = t; this.v = 0; this.cb(t, 0); this.rest && this.rest(); return this;
     }
-    if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); }
+    if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick); Spring.trace(this, 'start'); }
+    else if (this.rec) { this.rec.to = t; this.rec.re++; }
     return this;
   }
-  set(x) { cancelAnimationFrame(this.raf); this.raf = 0; this.x = this.t = x; this.v = 0; this.cb(x, 0); }
-  drag(x, v) { cancelAnimationFrame(this.raf); this.raf = 0; this.x = this.t = x; this.v = v; this.cb(x, v); }
-  stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
+  set(x) { cancelAnimationFrame(this.raf); this.raf = 0; Spring.trace(this, 'set'); this.x = this.t = x; this.v = 0; this.cb(x, 0); }
+  drag(x, v) { cancelAnimationFrame(this.raf); this.raf = 0; Spring.trace(this, 'drag'); this.x = this.t = x; this.v = v; this.cb(x, v); }
+  stop() { cancelAnimationFrame(this.raf); this.raf = 0; Spring.trace(this, 'stop'); }
   kick(v) { if (RM.matches) return; this.v += v; this.to(this.t); }
   tick(now) {
     const dt = Math.max(0, Math.min((now - this.last) / 1000, 1 / 30)); this.last = now;
-    const n = 8, h = dt / n, c = this.c * bounce;
+    const n = 8, h = dt / n, c = this.c * dampingScale;
     for (let i = 0; i < n; i++) {
       const a = -this.k * (this.x - this.t) - c * this.v;
       this.v += a * h; this.x += this.v * h;
     }
-    if (Math.abs(this.v) < this.eps && Math.abs(this.x - this.t) < this.eps) {
-      this.x = this.t; this.v = 0; this.raf = 0; this.cb(this.x, 0); this.rest && this.rest(); return;
+    const r = this.rec;
+    if (r) {
+      if (this.x < r.min) r.min = this.x; if (this.x > r.max) r.max = this.x;
+      const span = Math.abs(r.to - r.from) || 1;
+      if (!r.near && Math.abs(this.x - this.t) < span * .01 && Math.abs(this.v) < span * .1) r.near = performance.now();
+    }
+    if (Math.abs(this.x - this.t) < this.eps && Math.abs(this.v) < this.eps * 20) {   // the last snap is under eps: invisible
+      this.x = this.t; this.v = 0; this.raf = 0; Spring.trace(this, 'rest');
+      this.cb(this.x, 0); this.rest && this.rest(); return;
     }
     this.cb(this.x, this.v);
     this.raf = requestAnimationFrame(this.tick);
   }
+  /* Test hook, off unless a page sets globalThis.__stretchyTrace = [] before this script runs:
+     then every move appends { name, k, c, from, to, min, max, ms, look, lag, eps, scale, re, hasRest, end },
+     and globalThis.__stretchyLive holds the springs still moving (scripts/check_page.py reads both).
+     ms: start to rest. look: start to looking settled (within 1 % of the move). lag: look to rest.
+     re: how many times it was retargeted on the way. */
+  static trace(s, ev) {
+    const log = globalThis.__stretchyTrace; if (!Array.isArray(log)) return;
+    const live = globalThis.__stretchyLive || (globalThis.__stretchyLive = new Set());
+    const now = performance.now();
+    if (ev === 'start') {
+      s.rec = { from: s.x, to: s.t, min: s.x, max: s.x, t0: now, near: 0, re: 0 }; live.add(s); return;
+    }
+    const r = s.rec; if (!r) return; s.rec = null; live.delete(s);
+    const f = x => Math.round(x * 100) / 100;
+    log.push({ name: s.name, k: s.k, c: s.c, from: f(r.from), to: f(r.to), min: f(r.min), max: f(r.max),
+               ms: Math.round(now - r.t0), look: Math.round((r.near || now) - r.t0), lag: r.near ? Math.round(now - r.near) : 0,
+               eps: s.eps, scale: dampingScale, re: r.re, hasRest: !!s.rest, end: ev });
+    if (log.length > 5000) log.splice(0, 1000);
+  }
 }
+
+if (Array.isArray(globalThis.__stretchyTrace) && !globalThis.__stretchyLive) globalThis.__stretchyLive = new Set();   // test hook
 
 /* ---------------------------------------------------------------------
    edgePair: two springs for the two edges of something that travels
@@ -161,10 +205,10 @@ class Spring {
    Returns { set(a, b), to(a, b), stop() }.
    --------------------------------------------------------------------- */
 function edgePair(draw, o = {}) {
-  const fast = o.fast || { k: 420, c: 30 }, slow = o.slow || { k: 150, c: 18 };
+  const fast = o.fast || { k: 420, c: 30 }, slow = o.slow || { k: 150, c: 18 }, n = o.name || 'edge pair';
   let L = 0, R = 0;
-  const l = new Spring(0, { onUpdate: x => { L = x; draw(L, R); } });
-  const r = new Spring(0, { onUpdate: x => { R = x; draw(L, R); } });
+  const l = new Spring(0, { name: n + ' start edge', onUpdate: x => { L = x; draw(L, R); } });
+  const r = new Spring(0, { name: n + ' end edge', onUpdate: x => { R = x; draw(L, R); } });
   return {
     set(a, b) { l.set(a); r.set(b); },
     to(a, b) {
@@ -193,24 +237,29 @@ if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then
    destroy() removes the listeners and stops the indicator where it is.
    --------------------------------------------------------------------- */
 function makeSegmented(root, { attr = 'aria-pressed', initial = 0, onChange } = {}) {
-  const btns = $$('[data-seg]', root), ind = $('.seg-ind', root); let cur = -1, lit = -1, tgt = [0, 0];
+  const btns = $$('[data-seg]', root), ind = $('.seg-ind', root); let cur = -1, box = [];
   const ac = new AbortController(), sig = { signal: ac.signal };   // destroy() removes every listener
-  /* The selected look (.on, a light label) switches on only once the indicator covers the button:
-     switched on at click, a light label would sit on the light track until the worm arrives. */
-  const light = i => { lit = i; btns.forEach((b, j) => b.classList.toggle('on', j === i)); };
+  /* The selected look (.on, a light label) arrives with the indicator and leaves with it: on the first
+     frame the indicator covers the button, off the first frame the button's centre is uncovered.
+     Switched at click instead, a light label sits on the light track while the worm is on its way
+     (arriving) or after it has left (departing). Give `.on` the colour transition, not the button. */
+  const lit = new Set();
+  const measure = () => { box = btns.map(b => [b.offsetLeft, b.offsetLeft + b.offsetWidth]); };
   const ep = edgePair((L, R) => {
     ind.style.transform = `translateX(${L}px)`; ind.style.width = Math.max(0, R - L) + 'px';
-    if (lit !== cur && L <= tgt[0] + 2 && R >= tgt[1] - 2) light(cur);
-  });
-  const pos = i => [btns[i].offsetLeft, btns[i].offsetLeft + btns[i].offsetWidth];
+    for (const j of lit) {
+      const m = (box[j][0] + box[j][1]) / 2;
+      if (j !== cur && (L > m || R < m)) { btns[j].classList.remove('on'); lit.delete(j); }
+    }
+    if (cur >= 0 && !lit.has(cur) && L <= box[cur][0] + 2 && R >= box[cur][1] - 2) { btns[cur].classList.add('on'); lit.add(cur); }
+  }, { name: 'segmented' });
   function select(i, anim = true, notify = true) {
-    if (i === cur) return; cur = i;
+    if (i === cur) return; cur = i; measure();
     btns.forEach((b, j) => {
       b.setAttribute(attr, String(j === i));
       if (attr === 'aria-selected') b.tabIndex = j === i ? 0 : -1;
     });
-    light(-1); tgt = pos(i);
-    const [a, b] = tgt; anim ? ep.to(a, b) : ep.set(a, b);
+    const [a, b] = box[i]; anim ? ep.to(a, b) : ep.set(a, b);
     if (notify && onChange) onChange(i, btns[i]);
   }
   btns.forEach((b, i) => b.addEventListener('click', () => select(i), sig));
@@ -219,7 +268,7 @@ function makeSegmented(root, { attr = 'aria-pressed', initial = 0, onChange } = 
     e.preventDefault(); const n = (cur + d + btns.length) % btns.length; select(n); btns[n].focus();
   }, sig);
   select(initial, false, false);
-  const off = onResync(() => { tgt = pos(cur); ep.set(tgt[0], tgt[1]); });
+  const off = onResync(() => { measure(); ep.set(box[cur][0], box[cur][1]); });
   return { select, get index() { return cur; }, destroy() { ac.abort(); off(); ep.stop(); } };
 }
 
@@ -236,6 +285,9 @@ function makeSegmented(root, { attr = 'aria-pressed', initial = 0, onChange } = 
      <div class="acc-item"> <button class="acc-btn" aria-controls>…</button>
        <div class="acc-panel"><div class="acc-in">…</div></div> </div>
    A chevron is any [data-acc-chev] or svg inside the header.
+   Closed panels stay searchable with find-in-page: a panel is inert only
+   while it closes; once closed, <details> hides it natively and button
+   markup gets hidden="until-found", which a search hit opens (beforematch).
    Options: single (one open at a time; default true, or false for details
    without a name), initial (index or array), gap (px each opened card
    moves away from its neighbours, 0 = off), squash (pushed-card squash),
@@ -272,10 +324,10 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
     const s = { item, header, panel, inner, chev, open: false, det: item.tagName === 'DETAILS', expect: item.open };
     let rot = 0, pop = 0;
     const drawChev = () => { if (chev) chev.style.transform = `rotate(${rot}deg) scale(${1 + pop * .22},${1 - pop * .22})`; };
-    s.h = new Spring(0, { k: 210, c: 14, eps: .5,
+    s.h = new Spring(0, { k: 210, c: 14, eps: .5, name: 'accordion height',
       onUpdate: (h, v) => {
         // A closing panel lands on a floor at 0 instead of ringing back open
-        // (any global bounce can make the closing spring underdamped).
+        // (any global damping scale below 1 can make the closing spring underdamped).
         if (!s.open && h <= 0 && v < 0) { s.h.x = 0; s.h.v = 0; h = v = 0; }
         panel.style.height = Math.max(0, h) + 'px';
         inner.style.transform = `translateY(${clamp(-v * .012, -10, 10)}px)`;
@@ -284,16 +336,22 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
       onRest: () => {                       // re-check: also fires after an open, or a close that was interrupted
         if (s.open) return;
         panel.style.height = '0px';
-        if (s.det && item.open) detOpen(s, false);
+        if (s.det) { if (item.open) detOpen(s, false); }
+        else panel.setAttribute('hidden', 'until-found');
+        panel.inert = false;                // closed and hidden, but still found by find-in-page
       } });
-    s.sep = new Spring(0, { k: 260, c: 18, eps: .001, onUpdate: x => {
+    s.sep = new Spring(0, { k: 260, c: 18, eps: .001, name: 'accordion gap', onUpdate: x => {
       if (!gap) return;
       item.style.marginTop = i > 0 ? x * gap + 'px' : '';
       item.style.marginBottom = i < items.length - 1 ? x * gap + 'px' : '';
     } });
-    s.rot = new Spring(0, { k: 300, c: 15, eps: .1, onUpdate: x => { rot = x; drawChev(); } });
-    s.pop = new Spring(0, { k: 420, c: 14, eps: .001, onUpdate: x => { pop = x; drawChev(); } });
-    panel.inert = true; if (!s.det) header.setAttribute('aria-expanded', 'false');
+    s.rot = new Spring(0, { k: 300, c: 15, eps: .1, name: 'accordion chevron', onUpdate: x => { rot = x; drawChev(); } });
+    s.pop = new Spring(0, { k: 420, c: 14, eps: .001, name: 'accordion chevron pop', onUpdate: x => { pop = x; drawChev(); } });
+    if (!s.det) {
+      header.setAttribute('aria-expanded', 'false');
+      panel.setAttribute('hidden', 'until-found');
+      panel.addEventListener('beforematch', () => toggle(i, true), sig);   // a search hit opens it
+    }
     if (squash) item.style.transformOrigin = '50% 0';                    // once, not per frame
     return s;
   });
@@ -318,13 +376,14 @@ function makeAccordion(root, { single, initial = [], gap = 0, squash = true, onC
     s.open = on;                                                   // state first: under reduced motion
     s.item.classList.toggle('open', on);                           // to() calls onRest synchronously
     if (!s.det) s.header.setAttribute('aria-expanded', String(on));
-    s.panel.inert = !on;
     if (on) {
+      s.panel.inert = false; s.panel.removeAttribute('hidden');
       if (s.det && !s.item.open) detOpen(s, true);                 // render the content before measuring
       const H = s.inner.offsetHeight;
       anim ? s.h.to(H, { k: 210, c: 14 }) : s.h.set(H);            // underdamped: visible overshoot
     } else {
-      anim ? s.h.to(0, { k: 260, c: 30 }) : (s.h.set(0), s.h.rest());  // ζ≈.93: no ringing back open at bounce .5
+      s.panel.inert = true;                                        // no focus into a closing panel
+      anim ? s.h.to(0, { k: 260, c: 30 }) : (s.h.set(0), s.h.rest());  // ζ≈.93: no ringing back open at scale .5
     }
     anim ? s.sep.to(on ? 1 : 0) : s.sep.set(on ? 1 : 0);
     anim ? s.rot.to(on ? 180 : 0) : s.rot.set(on ? 180 : 0);
@@ -410,7 +469,7 @@ function flipReorder(els, mutate) {
   mutate();
   const last = els.map(e => e.getBoundingClientRect().top);          // read all, then write all: one reflow
   els.forEach((e, i) => {
-    if (!e._flip) e._flip = new Spring(0, { k: 230, c: 20, onUpdate: (y, v) => {
+    if (!e._flip) e._flip = new Spring(0, { k: 230, c: 20, name: 'flip reorder', onUpdate: (y, v) => {
       e.style.transform = `translateY(${y}px) scale(${1 - Math.min(.05, Math.abs(v) / 14000)},${1 + Math.min(.14, Math.abs(v) / 5000)})`;
     } });
     e._flip.drag(e._flip.x + first[i] - last[i], e._flip.v); e._flip.to(0);
@@ -422,7 +481,7 @@ function flipReorder(els, mutate) {
    chip and throw it along an arc into `toEl` (add-to-cart, save-to-folder,
    send-to-inbox…). Time-based so the arc is predictable; stretch comes from
    the frame-to-frame velocity. `container` must be position:relative and
-   contain both elements.
+   contain both elements. The clone is hidden from assistive tech.
    --------------------------------------------------------------------- */
 function throwTo({ container, fromEl, toEl, background = 'transparent', duration = 800,
                    arc = 90, endSize = 30, startRadius = 20, pad = 20, onArrive = () => {} }) {
@@ -440,6 +499,7 @@ function throwTo({ container, fromEl, toEl, background = 'transparent', duration
     overflow: 'hidden', pointerEvents: 'none', background, borderRadius: startRadius + 'px',
     boxShadow: '0 16px 30px -12px rgba(20,10,60,.5)', transition: 'opacity .16s'
   });
+  el.setAttribute('aria-hidden', 'true'); el.inert = true;            // a moving picture, not content
   const clone = fromEl.cloneNode(true); clone.removeAttribute('style'); clone.removeAttribute('id');
   Object.assign(clone.style, { width: '84%', height: '84%' });
   el.appendChild(clone); container.appendChild(el);

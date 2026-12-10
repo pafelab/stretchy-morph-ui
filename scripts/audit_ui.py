@@ -496,7 +496,8 @@ STACK_SIGNS = {
     "alpine.js": [r'\bx-data\s*=', r'\bx-show\s*=', r'alpinejs'],
     "htmx": [r'\bhx-(get|post|put|delete|swap|target)\s*=', r'htmx\.org'],
     "lit / web components": [r'from\s+["\']lit["\']', r'customElements\.define\('],
-    "jquery": [r'jquery(?:\.min)?\.js', r'\$\(["\'][#.a-z]'],
+    "jquery": [r'jquery(?:[.-][\d.]+)?(?:\.min)?\.js', r'from\s+["\']jquery["\']|require\(["\']jquery["\']', r'\bjQuery\s*[(.]',
+               r'\$\.(?:ajax|fn|each|extend|get|post|getJSON)\b', r'\$\(\s*(?:document|window|function)\b'],
     "laravel blade / livewire": [r'@(extends|section|foreach|endif)\b', r'\bwire:(click|model|loading)\b'],
     "wordpress": [r'/wp-content/|wp_enqueue_script|get_template_part'],
     "shopify liquid": [r'\{%\s*(section|schema|render)\b', r'Shopify\.'],
@@ -515,7 +516,7 @@ STACK_SIGNS = {
     "gsap": [r'\bgsap\b'],
     "anime.js / popmotion": [r'animejs|popmotion'],
     "view transitions api": [r'startViewTransition|@view-transition'],
-    "radix / shadcn": [r'@radix-ui', r'components/ui/', r'data-state=["\'](open|closed|active)["\']'],
+    "radix / shadcn": [r'@radix-ui', r'components/ui/', r'(?:id|aria-controls)=["\']radix-'],
     "headless ui": [r'@headlessui'],
     "mui / chakra / antd": [r'@mui/|@chakra-ui|antd'],
     "mantine": [r'@mantine/'],
@@ -612,7 +613,7 @@ DOM_AUDIT_JS = r"""() => {
   if (document.documentElement.hasAttribute('data-wf-page') || document.querySelector('.w-nav')) stack.add('webflow');
   if (html.includes('/wp-content/')) stack.add('wordpress');
   if (document.querySelector('[data-bs-toggle]')) stack.add('bootstrap');
-  if (document.querySelector('[data-radix-collection-item],[data-radix-popper-content-wrapper],[data-state]')) stack.add('radix / shadcn');
+  if (document.querySelector('[data-radix-collection-item],[data-radix-popper-content-wrapper],[id^="radix-"],[aria-controls^="radix-"]')) stack.add('radix / shadcn');
   if (document.querySelector('[class*="Mui"]')) stack.add('mui / chakra / antd');
   if (document.querySelector('[class*="ant-"]')) stack.add('mui / chakra / antd');
   if (document.querySelector('.v-application,[class*="v-tabs"]')) stack.add('vuetify');
@@ -875,6 +876,28 @@ def select_hits(cat_hits, max_hits):
     return files, chosen, shown
 
 
+# Motion already near a hit (3 lines either side): reuse it or replace it on that component only.
+ANIM_HINTS = (
+    ("framer-motion", re.compile(r'<motion\.|\bmotion\.[a-z]+\b|AnimatePresence|\buseAnimate\b|layoutId=')),
+    ("react-spring", re.compile(r'\buseSpring\b|\buseTransition\b|\banimated\.[a-z]+')),
+    ("gsap", re.compile(r'\bgsap\.')),
+    ("css transition", re.compile(r'\btransition(?:-[a-z]+)?\s*:|\btransition(?:-all|-transform|-opacity|-colors|-\[)|\bduration-\d')),
+    ("css animation", re.compile(r'@keyframes|\banimation\s*:|\banimate-(?:spin|ping|pulse|bounce|\[)')),
+    ("view transition", re.compile(r'startViewTransition|view-transition-name')),
+    ("toast library", re.compile(r"from\s+[\"'](?:sonner|react-hot-toast|react-toastify|notistack|vue-toastification)[\"']")),
+    ("carousel library", re.compile(r"from\s+[\"'](?:swiper[\w/-]*|embla-carousel[\w-]*|keen-slider[\w/-]*|react-slick|@splidejs/[\w-]+)[\"']")),
+)
+# Screens used all day for data work: the audit should usually leave them alone.
+DATA_PATH_RX = re.compile(r'(?:^|/)(?:admin|dashboard|backoffice|back-office|internal|reports?|analytics)(?:/|[._-])', re.I)
+DATA_TEXT_RX = re.compile(r'<table\b|DataGrid|DataTable|<thead\b|ag-grid|AgGrid|useReactTable|<el-table|<v-data-table', re.I)
+
+
+def hit_notes(lines, i):
+    """Motion libraries or CSS motion within 3 lines of line i (1-based)."""
+    window = "\n".join(lines[max(0, i - 4):i + 3])
+    return [label for label, rx in ANIM_HINTS if rx.search(window)]
+
+
 COMMENT_RX = re.compile(r'\{/\*.*?\*/\}|/\*.*?\*/|<!--.*?-->|\{#.*?#\}', re.S)
 LINE_COMMENT_RX = re.compile(r'(?m)^\s*//.*$')
 CORE_BLOCK_RX = re.compile(r'(?ms)^/\* CORE START.*?^/\* CORE END \*/[^\r\n]*')
@@ -956,7 +979,9 @@ def scan_text_source(name_rel, suffix, text, hits, css_count, css_files, css_fir
     sfc_file = suffix in SFC_EXTS
     in_style = False
     block_end = None
-    for i, raw in enumerate(scan_text.splitlines(), 1):
+    lines = scan_text.splitlines()
+    data_screen = bool(DATA_PATH_RX.search(name_rel) or DATA_TEXT_RX.search(scan_text))
+    for i, raw in enumerate(lines, 1):
         if css_file:
             css = True
         else:
@@ -983,14 +1008,17 @@ def scan_text_source(name_rel, suffix, text, hits, css_count, css_files, css_fir
         if line.lstrip().startswith(COMMENT_STARTS):
             continue
         kind = "def" if (DEF_RX.search(line) or (sfc_file and i <= 5)) else "use"
+        notes = None
         for k in active:
             if COMPILED_CATS[k].search(line):
-                hits[k].append({
-                    "file": name_rel,
-                    "line": i,
-                    "kind": kind,
-                    "snippet": line.strip()[:110],
-                })
+                if notes is None:
+                    notes = hit_notes(lines, i)
+                hit = {"file": name_rel, "line": i, "kind": kind, "snippet": line.strip()[:110]}
+                if notes:
+                    hit["animated"] = notes
+                if data_screen:
+                    hit["data_screen"] = True
+                hits[k].append(hit)
 
 
 def _is_blocked_browser_page(body_text):
@@ -1325,6 +1353,14 @@ def main():
             else:
                 nums = ",".join(f"{h['line']}{'d' if h['kind'] == 'def' else ''}" for h in take)
                 print(f"  {f}:{nums}  {take[0]['snippet'][:80]}")
+            tags = []
+            anim = sorted({a for h in take for a in h.get("animated", [])})
+            if anim:
+                tags.append("already animated: " + ", ".join(anim) + " (reuse or replace it here, never both)")
+            if any(h.get("data_screen") for h in take):
+                tags.append("data screen: usually skip")
+            if tags:
+                print("    [" + "; ".join(tags) + "]")
         left = len(hits[k]) - len(shown)
         if left:
             more_files = len(files) - len(chosen)
