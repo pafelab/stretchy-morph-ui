@@ -1,91 +1,143 @@
-# stretchy-morph-ui
+<div align="center">
 
-A skill for AI coding agents (Claude and Google Antigravity) that gives web UIs **rubbery, elastic morphing**: elements squish, stretch, overshoot their target, and settle into place using physical springs instead of easing curves.
+<img src="assets/banner.svg" alt="stretchy-morph-ui — Physical spring morphing for web UIs" width="100%" />
+
+<br /><br />
+
+[![Version](https://img.shields.io/badge/version-v2.0.0-6B4EFF?style=for-the-badge)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-MIT-0FA597?style=for-the-badge)](LICENSE)
+[![Components](https://img.shields.io/badge/showcase-31_components-FF4F7B?style=for-the-badge)](#-31-showcase-components)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-FFC23C?style=for-the-badge&labelColor=1E1A3D)](assets/stretchy-core.js)
+[![Agents](https://img.shields.io/badge/works_with-Claude_Code_%26_Antigravity-8470FF?style=for-the-badge)](#-installation)
+
+<p>
+  <strong>An AI coding agent skill &amp; zero-dependency spring engine for rubbery, elastic web UI morphing.</strong><br />
+  Elements squish, stretch, overshoot their target, and settle into place using physical springs instead of easing curves.
+</p>
+
+<p>
+  <a href="#whats-included">What's Included</a> •
+  <a href="#31-showcase-components">Showcase (31)</a> •
+  <a href="#installation">Installation</a> •
+  <a href="#usage">Usage</a> •
+  <a href="#cli-tools">CLI Tools</a> •
+  <a href="#common-spring-tuning-values">Spring Tuning</a>
+</p>
+
+</div>
+
+---
+
+> [!IMPORTANT]
+> **The core principle of this skill:** Stretch must have a physical cause.
+> The leading edge arrives before the trailing edge; fast movement stretches along the direction of travel; compression along one axis bulges the other to preserve volume; or an impact induces oscillation.
+> Aimless wobbling looks cheap — purposeful deformation feels like real physical matter.
 
 For example: a tab underline that stretches like an inchworm to the next tab, a button that collapses into a loading ring and inflates back, or a product image that lifts off its card, compresses into a circle, and drops into the cart.
 
-> **The core principle of this skill:** Stretch must have a physical cause.
-> The leading edge arrives before the trailing edge; fast movement stretches along the direction of travel; compression along one axis bulges the other to preserve volume; or an impact induces oscillation.
-> Aimless wobbling looks cheap, but purposeful deformation feels like real physical matter.
-
-Version 2.0.0. What changed: [`CHANGELOG.md`](CHANGELOG.md).
+---
 
 ## What's Included
 
-- **Zero-dependency Spring Engine** (`assets/stretchy-core.js`) with helpers for edge pairs, volume preservation, bulging SVG edges, FLIP reordering, thrown objects, worm segmented controls (`makeSegmented`) and elastic accordions (`makeAccordion`, which keeps closed panels searchable with find-in-page). Three builds from one source: inline in a page, an ES module with TypeScript types, or a script that defines only `window.Stretchy` for existing sites.
-- **31 Working Showcase Components**: tabs, stepper, sidebar, carousel, send button, toggles, radio/checkbox, chips, search, dropdown, slider, quantity, rating, add to cart, goo menu, modal, toast, tooltip, bottom sheet, FAB, accordion, dynamic island, date picker (single or range selection), choice chips (single-select chips), stretchy OTP input, notification bell with popover, FLIP grid/list view switcher, stretchy day/night theme toggle, swipe-to-delete list, pointer context menu, and upload progress ring. The showcase runs on the same core and colour tokens as the starter, so any component pastes into a new page as is.
-- **11 Elastic Deformation Techniques** with code recipes and tuned spring presets, and the same techniques for projects that already use **Motion (Framer Motion), React Spring, GSAP or plain CSS** (`references/motion-libraries.md`).
-- **Guide for Designing New Components** not in the catalog, with 7 worked designs (hamburger to panel, pull-to-refresh, like button, range slider, drag to reorder, floating label, card to detail page), and a frameworks guide for React, Vue, Svelte, component libraries, server rendering and CMS themes.
-- **Component extractor** (`scripts/show_component.py`): prints one showcase component by name (`--recipe`, `--css`, `--html`, `--js`), so the showcase page never has to be read whole. `--list` shows all 31.
-- **Core tool** (`scripts/add_core.py`): `--module` writes the engine as an ES module plus its `.d.ts`; `--script` writes a plain script that defines only `window.Stretchy`; `--inline` / `--check` keep a page's inline copy in sync.
-- **Spring to CSS** (`scripts/spring_css.py`): turns a spring (k, c) into a CSS `linear()` easing and its duration, for CSS-only places.
-- **API cheat sheet** (`references/core-api.md`): signatures of every helper, the spring preset table and runtime cost rules.
-- **Pre-flight Code Audit Workflow** (Step 0, when asked to generally enhance existing UI without specific targets): scan existing code using `scripts/audit_ui.py` to identify candidates for elasticity, summarize findings with `file:line`, flag hits that are already animated or sit on data-heavy screens, and ask the user to confirm or customize **before modifying any files** (unless they said not to ask).
-- **Page Inspection Script** (`scripts/check_page.py`) powered by headless Chromium (or Firefox / WebKit): JavaScript errors with normal and reduced motion, horizontal overflow, invisible click-blocking layers, dead arrow keys in tab lists and segmented controls, spring metrics (slow settles, late `onRest`, negative sizes), a dark-theme screenshot, and frame-by-frame captures on a stepped page clock.
-- **Tests and CI** (`tests/run_all.py`, `.github/workflows/ci.yml`) and **eval cases** (`evals/`) for checking the skill's behaviour with and without it.
+| Pillar | Details | Location |
+|---|---|---|
+| **Zero-Dependency Spring Engine** | Physical `Spring` solver + helpers for edge pairs, volume preservation, bulging SVG edges, FLIP reordering, thrown objects, worm segmented controls (`makeSegmented`), and elastic accordions (`makeAccordion`, keeping closed panels searchable via find-in-page). Three builds from one source: inline, ES module + `.d.ts`, or `window.Stretchy` global script. | [`assets/stretchy-core.js`](assets/stretchy-core.js)<br />[`assets/stretchy-core.d.ts`](assets/stretchy-core.d.ts) |
+| **31 Showcase Components** | Production-ready elastic components sharing the same core and light/dark colour tokens as [`assets/starter.html`](assets/starter.html), so any component pastes into a new page as is. | [`assets/showcase.html`](assets/showcase.html)<br />[`references/components.md`](references/components.md) |
+| **11 Deformation Techniques** | Tuned spring presets, physics recipes, and ports for **Motion (Framer Motion), React Spring, GSAP, and CSS `linear()`**. | [`references/techniques.md`](references/techniques.md)<br />[`references/motion-libraries.md`](references/motion-libraries.md) |
+| **New Component & Framework Guides** | 7 worked designs for custom components (hamburger to panel, pull-to-refresh, like button, range slider, drag to reorder, floating label, card to detail page) plus guides for React, Vue, Svelte, component libraries, SSR, and CMS themes. | [`references/new-components.md`](references/new-components.md)<br />[`references/frameworks.md`](references/frameworks.md) |
+| **Pre-Flight Code & DOM Audit** | Scans existing codebases or live URLs for elasticity candidates, flags already-animated or data-heavy screens, and asks for confirmation before editing. | [`scripts/audit_ui.py`](scripts/audit_ui.py)<br />[`references/audit.md`](references/audit.md) |
+| **Stepped Motion & Smoke Checker** | Headless Chromium / Firefox / WebKit inspector checking JS errors (normal & reduced motion), overflow, click blockers, arrow keys, spring metrics, dark-theme screenshots, and frame-by-frame motion strips. | [`scripts/check_page.py`](scripts/check_page.py) |
+| **CLI Utilities** | Component extractor (`show_component.py`), core builder/sync (`add_core.py`), and spring-to-CSS `linear()` converter (`spring_css.py`). | [`scripts/`](scripts/) |
 
-## Structure
+---
 
-```
+## 31 Showcase Components
+
+Every component in [`assets/showcase.html`](assets/showcase.html) can be inspected or extracted individually with `python scripts/show_component.py <name>`.
+
+<details>
+<summary><strong>Browse all 31 showcase components</strong></summary>
+
+| Category | Components |
+|---|---|
+| **Navigation & Layout** | `tabs` (Worm tab bar) · `stepper` (Checkout stepper) · `sidebar` (Collapsible sidebar) · `hero island` (Dynamic island) · `view switcher` (Grid ↔ list FLIP) · `carousel` (Jelly carousel) |
+| **Inputs & Controls** | `toggles` (Stretchy switch) · `radio and checkbox` (Liquid radio & squash checkbox) · `chips` (Filter chips) · `choice chips` (Single-select chip radio) · `slider` (Velocity slider with pendulum bubble) · `quantity` (Quantity stepper) · `rating` (Star rating with capsule) · `date picker` (Single day or range) · `otp input` (Stretchy OTP / PIN input) · `theme toggle` (Stretchy day / night toggle) |
+| **Search, Menus & Disclosure** | `search` (Search that bursts from its icon) · `dropdown` (Dropdown that pours from its button) · `goo menu` (Goo menu) · `accordion` (Elastic accordion) · `context menu` (Context menu from pointer) |
+| **Feedback & Overlays** | `modal` (Modal from button) · `toast` (Toasts that sprout from a dot) · `tooltip` (Travelling tooltip) · `bottom sheet` (Jelly bottom sheet) · `notification bell` (Notification bell with popover) |
+| **Actions & Commerce** | `send button` (Send button to loader) · `add to cart` (Add to cart throw) · `fab` (FAB that spreads into a form) · `swipe to delete` (Swipe-to-delete list with rubber band) · `upload progress` (Upload progress ring to check) |
+
+</details>
+
+---
+
+## Repository Structure
+
+```text
 stretchy-morph-ui/
-├── SKILL.md                    Main instructions read by the agent (workflow, rules, checklist)
-├── CHANGELOG.md                What changed in each version
-├── references/
-│   ├── audit.md                How to identify, scan, decide, and rank candidate elements + confirmation templates (TH/EN)
-│   ├── techniques.md           Deformation techniques, code, and tuning parameters
-│   ├── components.md           Component catalog: recipes, spring values, gotchas
-│   ├── new-components.md       Designing new components + worked designs
-│   ├── core-api.md             Builds, helper signatures, spring presets, runtime cost rules
-│   ├── frameworks.md           React, Vue, Svelte, component libraries, server rendering, CMS themes
-│   ├── motion-libraries.md     The techniques in Motion, React Spring, GSAP and CSS linear()
-│   └── pitfalls.md             Pitfalls from real builds, the full indicator rules, lessons on making motion look good
+├── SKILL.md                    # Main agent instructions (workflow, rules, checklist)
+├── CHANGELOG.md                # Release history (v2.0.0)
+├── LICENSE                     # MIT License
+├── README.md                   # You are here
 ├── assets/
-│   ├── stretchy-core.js        Spring engine + helpers
-│   ├── stretchy-core.d.ts      Types for the ES module build
-│   ├── starter.html            Starter template (light/dark mode, Thai typography, reduced motion)
-│   └── showcase.html           All 31 showcase components
-├── scripts/
-│   ├── audit_ui.py             Scans user code: tech stack, existing animations, elasticity candidates
-│   ├── add_core.py             Writes the core as an ES module (+ types) or a one-global script, or syncs a page's inline copy
-│   ├── show_component.py       Prints one showcase component (recipe, CSS, HTML, JS)
-│   ├── spring_css.py           Spring to CSS linear() easing
-│   └── check_page.py           Smoke testing + stepped frame capture
-├── tests/                      Regression tests (not needed to use the skill)
-└── evals/                      Eval cases and trigger queries (not packaged)
+│   ├── banner.svg              # Repository hero banner
+│   ├── stretchy-core.js        # Spring engine + helpers
+│   ├── stretchy-core.d.ts      # TypeScript declarations for the ES module build
+│   ├── starter.html            # Starter template (light/dark mode, Thai typography, reduced motion)
+│   └── showcase.html           # All 31 showcase components
+├── references/
+│   ├── audit.md                # Candidate scanning, ranking & confirmation templates (TH/EN)
+│   ├── techniques.md           # 11 deformation techniques, code, and tuning parameters
+│   ├── components.md           # Component catalog: recipes, spring values, gotchas
+│   ├── new-components.md       # Designing new components + 7 worked designs
+│   ├── core-api.md             # Builds, helper signatures, spring presets, runtime cost rules
+│   ├── frameworks.md           # React, Vue, Svelte, component libraries, SSR, CMS themes
+│   ├── motion-libraries.md     # Techniques in Motion, React Spring, GSAP, and CSS linear()
+│   └── pitfalls.md             # Real-world pitfalls, indicator layering rules, motion polish
+└── scripts/
+    ├── audit_ui.py             # Scans codebases or live URLs for elasticity candidates
+    ├── add_core.py             # Builds ES module (+ .d.ts), global script, or syncs inline pages
+    ├── show_component.py       # Extracts a single showcase component (recipe, CSS, HTML, JS)
+    ├── spring_css.py           # Converts (k, c) spring parameters to CSS linear() easing
+    └── check_page.py           # Smoke testing + stepped frame-by-frame motion capture
 ```
+
+---
 
 ## Installation
 
-This skill follows the standard `SKILL.md` format (YAML frontmatter with `name` + `description`), allowing the exact same folder to be used in both Claude and Antigravity without file conversion. Simply clone it into the skills directory for your tool of choice.
+This skill follows the standard [`SKILL.md`](SKILL.md) format (YAML frontmatter with `name` + `description`), so the exact same folder works in both **Claude Code** and **Google Antigravity** without conversion.
 
 | Tool | Global (All Projects) | Workspace (Project Only) |
 |---|---|---|
-| Claude Code | `~/.claude/skills/stretchy-morph-ui/` | `.claude/skills/stretchy-morph-ui/` |
-| Antigravity (IDE & `agy` CLI) | `~/.gemini/config/skills/stretchy-morph-ui/` | `.agents/skills/stretchy-morph-ui/` |
+| **Claude Code** | `~/.claude/skills/stretchy-morph-ui/` | `.claude/skills/stretchy-morph-ui/` |
+| **Antigravity (IDE & `agy` CLI)** | `~/.gemini/config/skills/stretchy-morph-ui/` | `.agents/skills/stretchy-morph-ui/` |
 
 ### Claude Code
 
 ```bash
 # Global (all projects)
-git clone <repo-url> ~/.claude/skills/stretchy-morph-ui
+git clone https://github.com/pafelab/stretchy-morph-ui.git ~/.claude/skills/stretchy-morph-ui
 
 # Project only
-git clone <repo-url> .claude/skills/stretchy-morph-ui
+git clone https://github.com/pafelab/stretchy-morph-ui.git .claude/skills/stretchy-morph-ui
 ```
 
 ### Antigravity
 
 ```bash
 # Global (all projects)
-git clone <repo-url> ~/.gemini/config/skills/stretchy-morph-ui
+git clone https://github.com/pafelab/stretchy-morph-ui.git ~/.gemini/config/skills/stretchy-morph-ui
 
 # Project only (commit .agents/ to git to share with your team)
-git clone <repo-url> .agents/skills/stretchy-morph-ui
+git clone https://github.com/pafelab/stretchy-morph-ui.git .agents/skills/stretchy-morph-ui
 ```
 
-Antigravity also accepts `.agent/`, `_agents/`, and `_agent/` in place of `.agents/`, searching upwards from the active folder to the repository root.
+<details>
+<summary><strong>Alternative setups: custom path (<code>skills.json</code>), shared symlink/junction, and <code>claude.ai</code> zip</strong></summary>
 
-To store the repository elsewhere, register the skill's parent directory in `skills.json` (placed in `~/.gemini/config/` or the project's `.agents/`). Antigravity scans one level down inside each configured `path`:
+#### Custom Path via `skills.json` (Antigravity)
+
+Antigravity also accepts `.agent/`, `_agents/`, and `_agent/` in place of `.agents/`. To store the repository elsewhere, register its parent directory in `skills.json` (inside `~/.gemini/config/` or `.agents/`):
 
 ```json
 {
@@ -95,81 +147,92 @@ To store the repository elsewhere, register the skill's parent directory in `ski
 }
 ```
 
-### Shared Setup for Both Tools (Windows)
+#### Shared Setup for Both Tools
 
-Clone once, then create a directory junction pointing from the other location. Edits immediately reflect in both tools (junctions on Windows require no admin privileges):
+Clone once, then link the other location so edits reflect immediately in both tools.
 
+**Windows (PowerShell — no admin privileges required for junctions):**
 ```powershell
-git clone <repo-url> "$HOME\.claude\skills\stretchy-morph-ui"
+git clone https://github.com/pafelab/stretchy-morph-ui.git "$HOME\.claude\skills\stretchy-morph-ui"
 New-Item -ItemType Junction -Path "$HOME\.gemini\config\skills\stretchy-morph-ui" `
          -Target "$HOME\.claude\skills\stretchy-morph-ui"
 ```
 
-On macOS / Linux, use:
+**macOS / Linux:**
 ```bash
 ln -s ~/.claude/skills/stretchy-morph-ui ~/.gemini/config/skills/stretchy-morph-ui
 ```
 
-### claude.ai
+#### claude.ai
 
-Zip this folder (ensuring `stretchy-morph-ui/` is at the top level of the archive, and leaving out the tests and evals) and upload it under Settings → Capabilities → Skills. Upload again after every update: the copy in your account does not follow the repository, and the version in `SKILL.md` (`metadata.version`) tells you which one is running.
+Zip this folder (keeping `stretchy-morph-ui/` at the top level of the archive) and upload it under **Settings → Capabilities → Skills**. Re-upload after updates; `metadata.version` in [`SKILL.md`](SKILL.md) shows the installed version.
 
 ```bash
-zip -r stretchy-morph-ui.skill stretchy-morph-ui -x "*.git*" "stretchy-morph-ui/tests/*" "stretchy-morph-ui/evals/*" "*__pycache__*"
+zip -r stretchy-morph-ui.skill stretchy-morph-ui -x "*.git*" "*__pycache__*"
 ```
+
+</details>
+
+---
 
 ## Usage
 
-You do not need to invoke the skill manually. The coding agent (Claude or Antigravity) automatically activates it whenever your prompt involves animated, elastic or morphing web UI, for instance:
+### With an AI Coding Agent
 
-- "Build tabs where the active indicator stretches when switching."
-- "Create an 'Add to Cart' button where the product image flies into the basket."
-- "Make this page feel more alive and bouncy."
-- "Make this toggle feel more springy / gooey / elastic."
+You do not need to invoke the skill manually — Claude Code and Antigravity activate it automatically when your prompt involves animated, elastic, or morphing web UI:
 
-It is not meant for video or motion graphics, chart animation, native apps (SwiftUI, Flutter, React Native), canvas or WebGL scenes, or games.
+- *"Build tabs where the active indicator stretches when switching."*
+- *"Create an 'Add to Cart' button where the product image flies into the basket."*
+- *"Make this page feel more alive and bouncy."*
+- *"Make this toggle feel more springy / gooey / elastic."*
+
+> [!NOTE]
+> **Scope:** Designed for web UIs (plain HTML/CSS/JS, React, Vue, Svelte, and CMS themes). Not intended for video/motion graphics, chart animations, native mobile apps (SwiftUI, Flutter, React Native), canvas/WebGL scenes, or games.
 
 ### Using the Spring Engine Standalone
 
-`stretchy-core.js` can be used completely independently of the skill. Pick the build that fits:
+[`assets/stretchy-core.js`](assets/stretchy-core.js) works completely independently of the skill. Generate the build that fits your project:
 
 ```bash
-python scripts/add_core.py --module src/lib/stretchy-core.js   # ES module + stretchy-core.d.ts (safe to import during server rendering)
-python scripts/add_core.py --script js/stretchy-core.global.js # plain <script>: defines only window.Stretchy
+python scripts/add_core.py --module src/lib/stretchy-core.js    # ES module + stretchy-core.d.ts (SSR-safe)
+python scripts/add_core.py --script js/stretchy-core.global.js  # Plain <script>: defines only window.Stretchy
 ```
 
 ```js
-import { Spring, setDampingScale } from './lib/stretchy-core';   // or: const { Spring, setDampingScale } = Stretchy;
+import { Spring, makeAccordion, setDampingScale } from './lib/stretchy-core';
+// or via plain <script>: const { Spring, makeAccordion, setDampingScale } = Stretchy;
+
 const box = document.querySelector('.box');
 
 const w = new Spring(120, {
-  k: 280, c: 20,                       // stiffness, damping
+  k: 280, c: 20, // stiffness, damping
   onUpdate: x => box.style.width = Math.max(0, x) + 'px',
 });
 
-w.to(320);                    // Animate to target while preserving current momentum (handles rapid clicks seamlessly)
+w.to(320);                    // Animate to target while preserving momentum
 w.kick(8);                    // Impulse nudge that oscillates and settles
-setDampingScale('stretchy');  // Global damping: 'soft' 1.8, 'bouncy' 1, 'stretchy' 0.5 (setBounce is the old name)
+setDampingScale('stretchy');  // Global damping: 'soft' (1.8), 'bouncy' (1), 'stretchy' (0.5)
 ```
 
-Easily wrap existing accordions to make them smoothly stretch. Supports native `<details>` elements (which remain functional without JavaScript, and whose closed answers browser find-in-page still finds and opens) as well as button + panel markup:
+Wrap existing accordions — supporting both native `<details>` (progressive enhancement + browser find-in-page) and button + panel markup (`hidden="until-found"`):
 
 ```js
-const faq = makeAccordion(document.querySelector('.faq'), { gap: 6 }); // details sharing the same name = mutually exclusive
-faq.single = false;  // Allow multiple panels open simultaneously
-faq.open(0);         // Programmatically open first panel
-faq.destroy();       // remove listeners and stop springs (call on unmount in a single-page app)
+const faq = makeAccordion(document.querySelector('.faq'), { gap: 6 });
+faq.single = false; // Allow multiple panels open simultaneously
+faq.open(0);        // Programmatically open the first panel
+faq.destroy();      // Remove listeners and stop springs on SPA unmount
 ```
 
-In a single-page app, also call `spring.stop()` on each `Spring` (it halts in place, keeping its value and target) and the function that `onResync(f)` returned when the component unmounts.
+> [!TIP]
+> In single-page apps, call `spring.stop()` on each `Spring` and invoke the cleanup function returned by `onResync(f)` when unmounting. When `prefers-reduced-motion: reduce` is active, `to()` snaps to the target and invokes `onRest` immediately.
 
-When `prefers-reduced-motion: reduce` is active, `to()` instantly snaps to the target value and invokes `onRest` immediately, ensuring code awaiting animation completion continues to work seamlessly.
+---
 
-### Scanning Existing Websites & Code for Elastic UI Candidates
+## CLI Tools
 
-Static code scanning requires zero external dependencies (pure Python) and supports HTML/CSS/SCSS/Less/Stylus, JS/TS/JSX/TSX/MDX, React, Vue, Svelte, Angular, Astro, Web Components, and server/CMS templates (PHP/Blade, ERB, Twig, Handlebars, Nunjucks, Liquid, EJS, Pug, Jinja2/Django, Razor/Blazor, JSP, Phoenix HEEx, Go Templ) across UI libraries (Tailwind, Bootstrap, DaisyUI, Flowbite, Radix/shadcn, MUI, Chakra, AntD, Mantine, Vuetify, Element Plus, Naive UI, Quasar, Prime, Shoelace, Ionic, Alpine.js, HTMX).
+### 1. Scan Existing Websites & Code (`audit_ui.py`)
 
-You can also inspect **live websites / dev servers (`http://` / `https://`)** or local HTML with `--dom` in headless Chromium (Playwright, with automatic fallback to Selenium or static HTTP HTML fetch), traversing Shadow DOM and using computed-style/structural heuristics so Tailwind-only, CSS-in-JS, Webflow, WordPress, Shopify, and obfuscated-class sites are still detected:
+Static scanning requires **zero external dependencies** (pure Python) across HTML/CSS/SCSS/Less/Stylus, JS/TS/JSX/TSX/MDX, React, Vue, Svelte, Angular, Astro, Web Components, server/CMS templates, and 18+ UI libraries. You can also inspect **live URLs** or local HTML with `--dom` via headless Chromium (Playwright, with Selenium or HTTP fallback):
 
 ```bash
 python scripts/audit_ui.py ./src
@@ -179,69 +242,72 @@ python scripts/audit_ui.py --stdin --ext .tsx < snippet.tsx
 python scripts/audit_ui.py ./src --json --max-hits 10
 ```
 
-The report lists the detected stack and existing motion, shared components with use counts, and candidate hits grouped across 37 UI categories mapped to showcase components and techniques. Hits that already animate (Framer Motion, React Spring, GSAP, CSS transitions, toast or carousel libraries) and hits on admin or data-table screens are marked, so the proposals can skip or reuse them. Paths are relative to the scanned root and hits are grouped per file or DOM selector; tests, stories, minified and generated files and comment lines are skipped; CSS-only matches are reported separately. Always inspect surrounding code or DOM selectors before presenting suggestions to the user.
+The report lists the detected stack, existing motion, shared components with usage counts, and candidates grouped across **37 UI categories** mapped to showcase components and techniques.
 
-### Page Inspection & Smoke Testing
+### 2. Inspect Pages & Capture Stepped Motion (`check_page.py`)
 
-Requires Playwright 1.45 or later and Pillow. Its Chromium download is optional, because the script falls back to installed Edge or Chrome when it is missing (`--channel` picks one); `--browser firefox|webkit` runs Playwright's other engines. It accepts a local file or a URL, and writes to a temp folder unless `--out` is given:
+Requires Playwright `>= 1.45` and Pillow (automatically falls back to installed Edge or Chrome, or supports `--browser firefox|webkit`):
 
 ```bash
 pip install playwright pillow
 playwright install chromium
 
-# Errors (normal and reduced motion), overflow, click blockers, arrow keys, spring metrics, at 1280px and 390px
+# Errors (normal & reduced motion), overflow, click blockers, arrow keys, spring metrics (1280px & 390px)
 python scripts/check_page.py assets/showcase.html --out out/
 
-# Same checks against a running dev server
+# Check a running dev server
 python scripts/check_page.py http://localhost:5173/
 
-# Click a selector and capture its motion until it rests, 32 ms of page time per frame, cropped to .stage
+# Click a selector and capture stepped frames until rest (32 ms per frame, cropped to .stage)
 python scripts/check_page.py page.html --frames "#tabs button:nth-child(3)@.stage"
 
-# Hover, drag and key presses
-python scripts/check_page.py page.html --frames "hover:#toolbar button:nth-child(2)" \
-  --frames "drag(-160,0):#swipe .row@#swipe" --frames "key(ArrowRight):#tabs [aria-selected=true]"
-
-# Also capture jump strips for a custom selection group (tabs, radio groups and [data-seg] bars are found automatically)
-python scripts/check_page.py page.html --jumps ".brand-filter button"
+# Hover, drag, key presses, and custom jump strips
+python scripts/check_page.py page.html \
+  --frames "hover:#toolbar button:nth-child(2)" \
+  --frames "drag(-160,0):#swipe .row@#swipe" \
+  --frames "key(ArrowRight):#tabs [aria-selected=true]" \
+  --jumps ".brand-filter button"
 ```
 
-While frames are captured, the page's clock (timers, `requestAnimationFrame`, `performance.now`) and its CSS animations advance exactly `--step` ms (default 32) per frame and stand still during each screenshot, so every strip shows the same slices of motion on any machine, from the input until nothing moves (`--hold`, `--max-frames`).
+Exits with code `1` if JS errors, horizontal overflow, click blockers, or dead arrow keys are found — ready for CI pipelines.
 
-For every tab list, radio group and segmented bar the script saves `jump_N.png`: it selects the first item, clicks the last one, and stacks one frame per row. Look at the clicked item and the item the indicator leaves in every row. Both must stay readable, and the indicator must pass over the items it crosses, not hide behind them.
-
-Exits with code 1 if errors, overflow, click blockers or dead arrow keys are detected, making it suitable for CI pipelines. Frames, jump strips and spring metrics are for review and never change the exit code.
-
-## Developing the skill
+### 3. Extract Components & Generate CSS `linear()`
 
 ```bash
-python tests/run_all.py --quick   # seconds: extractor, core sync, types, docs consistency, scanner, spring_css
-python tests/run_all.py           # + browser tests: every catalog component pasted into the starter (normal and
-                                  #   reduced motion), find-in-page, the one-global build, both indicator rules,
-                                  #   strict TypeScript, check_page on the starter
-python tests/run_all.py --full    # + check_page over the whole showcase
+python scripts/show_component.py --list              # List all 31 showcase components
+python scripts/show_component.py tabs --recipe       # Print recipe, CSS, HTML, or JS for one component
+python scripts/spring_css.py 420 30                  # Convert spring (k, c) into CSS linear() + duration
+python scripts/add_core.py --check                   # Verify inline core in starter.html & showcase.html
 ```
 
-CI runs the full set on every push and pull request. After changing `assets/stretchy-core.js`, run `python scripts/add_core.py --inline assets/starter.html` and `--inline assets/showcase.html`, and keep `assets/stretchy-core.d.ts` in step (a test compares their names).
+---
 
-`evals/` holds behaviour cases (prompt, expected outcome, graders) in the layout `claude plugin eval` reads, plus `evals/trigger_queries.json` for testing when the skill should and should not activate. They are real model runs, so run them on purpose: `claude plugin eval . --allow-tools Write,Edit,Bash --scaffold`.
+## Token Cost
 
-## Token cost
+- [`SKILL.md`](SKILL.md) stays lean with only what every activation needs; deep dives live in [`references/`](references/) and are read by section.
+- Agents copy [`assets/starter.html`](assets/starter.html) directly rather than re-typing the spring engine.
+- [`scripts/show_component.py`](scripts/show_component.py) prints a single component at a time, so [`assets/showcase.html`](assets/showcase.html) never needs to be read in full.
 
-- SKILL.md is kept to what every activation needs; details live in `references/` and are read by section.
-- The agent copies `assets/starter.html` and never re-types the core.
-- `scripts/show_component.py` prints one component, so the showcase (`assets/showcase.html`) is never read whole.
+---
 
 ## Common Spring Tuning Values
 
-| Role | k | c |
+| Role | Stiffness (`k`) | Damping (`c`) |
 |---|---|---|
-| Leading edge of edge pair | 420–520 | 30–34 |
-| Trailing edge of edge pair | 140–170 | 17–19 |
-| Container width | 240–320 | 18–24 |
-| Container height | 150–170 | 15–17 |
-| Kick / Impulse feedback | 380–420 | 12–16 |
+| Leading edge of edge pair | `420–520` | `30–34` |
+| Trailing edge of edge pair | `140–170` | `17–19` |
+| Container width | `240–320` | `18–24` |
+| Container height | `150–170` | `15–17` |
+| Kick / Impulse feedback | `380–420` | `12–16` |
 
-Damping ratio $\zeta = c / (2\sqrt{k})$: general state transitions typically range between 0.6–0.8, playful feedback between 0.3–0.5; values exceeding 1.0 will not overshoot. In Motion these are `stiffness` / `damping`, in React Spring `tension` / `friction`.
+Damping ratio $\zeta = c / (2\sqrt{k})$: general state transitions typically sit between `0.6–0.8`, playful feedback between `0.3–0.5`, and values `> 1.0` will not overshoot. In **Motion** these map to `stiffness` / `damping`; in **React Spring**, `tension` / `friction`.
 
-For more details, see [`SKILL.md`](SKILL.md) and [`references/techniques.md`](references/techniques.md).
+---
+
+<div align="center">
+
+See [`SKILL.md`](SKILL.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`references/techniques.md`](references/techniques.md) · [`LICENSE`](LICENSE)
+
+<sub>MIT © 2026 pafelab</sub>
+
+</div>
