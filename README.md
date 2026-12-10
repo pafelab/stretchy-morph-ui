@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="stretchy-morph-ui — Physical spring morphing for web UIs" width="100%" />
+<img src="assets/banner.jpeg" alt="stretchy-morph-ui — Physical spring morphing for web UIs" width="100%" />
 
 <br /><br />
 
@@ -34,6 +34,18 @@
 > Aimless wobbling looks cheap — purposeful deformation feels like real physical matter.
 
 For example: a tab underline that stretches like an inchworm to the next tab, a button that collapses into a loading ring and inflates back, or a product image that lifts off its card, compresses into a circle, and drops into the cart.
+
+---
+
+## Damping Presets: `soft` → `bouncy` → `stretchy`
+
+<div align="center">
+  <img src="assets/bounce-levels.gif" alt="Damping presets preview: soft (1.8), bouncy (1.0), and stretchy (0.5)" width="100%" />
+  <br />
+  <sub>
+    Live spring comparison using <code>setDampingScale('soft')</code> (<code>1.8</code>), <code>'bouncy'</code> (<code>1.0</code>), and <code>'stretchy'</code> (<code>0.5</code>).
+  </sub>
+</div>
 
 ---
 
@@ -79,7 +91,8 @@ stretchy-morph-ui/
 ├── LICENSE                     # MIT License
 ├── README.md                   # You are here
 ├── assets/
-│   ├── banner.svg              # Repository hero banner
+│   ├── banner.jpeg             # Repository hero banner
+│   ├── bounce-levels.gif       # Animated soft -> bouncy -> stretchy preset preview
 │   ├── stretchy-core.js        # Spring engine + helpers
 │   ├── stretchy-core.d.ts      # TypeScript declarations for the ES module build
 │   ├── starter.html            # Starter template (light/dark mode, Thai typography, reduced motion)
